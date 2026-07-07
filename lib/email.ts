@@ -1,0 +1,60 @@
+// Email delivery abstraction. Two modes:
+//  - RESEND_API_KEY set  -> send via Resend HTTP API (free tier: 100/day,
+//    3,000/month — plenty for this project's scale, and no SDK dependency).
+//  - not set (dev)       -> log the link to the server console. The token is
+//    also stored in the DB, so the admin page can show pending links, making
+//    the whole flow testable with zero external accounts.
+
+type SendArgs = {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+};
+
+export async function sendEmail({ to, subject, html, text }: SendArgs): Promise<{ delivered: boolean }> {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    // Dev mode. Deliberately NOT logging the recipient address (spec §7: never
+    // log real emails); the console line only carries the link itself.
+    console.log(`[email dev-mode] subject="${subject}"\n${text}`);
+    return { delivered: false };
+  }
+
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: process.env.EMAIL_FROM ?? "GHC Connection Finder <onboarding@resend.dev>",
+      to: [to],
+      subject,
+      html,
+      text,
+    }),
+  });
+
+  if (!res.ok) {
+    const body = await res.text();
+    // Redact anything that looks like an email address before logging.
+    console.error("[email] Resend error:", res.status, body.replace(/[^\s"@]+@[^\s"]+/g, "<redacted>"));
+    return { delivered: false };
+  }
+  return { delivered: true };
+}
+
+export function verificationEmail(link: string, entityLabel: string) {
+  const subject = "Confirm your GHC Connection Finder listing";
+  const text = `Confirm your ${entityLabel} on GHC Connection Finder:\n${link}\n\nIf you didn't request this, ignore this email.`;
+  const html = `<p>Confirm your ${entityLabel} on GHC Connection Finder:</p><p><a href="${link}">${link}</a></p><p>If you didn't request this, ignore this email.</p>`;
+  return { subject, text, html };
+}
+
+export function deletionEmail(link: string) {
+  const subject = "Confirm deletion of your GHC Connection Finder data";
+  const text = `Click to permanently delete your data from GHC Connection Finder:\n${link}\n\nIf you didn't request this, ignore this email.`;
+  const html = `<p>Click to permanently delete your data from GHC Connection Finder:</p><p><a href="${link}">${link}</a></p><p>If you didn't request this, ignore this email.</p>`;
+  return { subject, text, html };
+}

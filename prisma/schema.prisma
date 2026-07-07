@@ -1,0 +1,154 @@
+// PostgreSQL (switched from the original SQLite): expected traffic grew to
+// potentially a few thousand users/day, and the target host (Render/Fly free
+// tier) has no persistent disk — a managed Postgres (Neon free tier) is the
+// lowest-operational-overhead fit. Tag arrays stay as JSON strings and
+// embeddings as bytes: dialect-portable and right-sized at this scale.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Attendee {
+  id             String   @id @default(cuid())
+  name           String
+  // Private: never returned by any API response for another user's profile (spec §5).
+  realEmail      String   @map("real_email")
+  linkedinUrl    String   @map("linkedin_url")
+  contactVisible Boolean  @default(false) @map("contact_visible")
+  roleType       String   @map("role_type") // student | early_career | experienced | career_switcher
+  careerStage    String?  @map("career_stage")
+  // SQLite has no array type; tag arrays are stored as JSON strings and
+  // (de)serialized in lib/serialize.ts.
+  topicsOfInterest String @default("[]") @map("topics_of_interest")
+  goals            String @default("[]")
+  freeTextGoal     String @default("") @map("free_text_goal")
+  // Student/career-switcher branch fields (spec §3), null for others.
+  rolesSeeking      String? @map("roles_seeking") // JSON array
+  skillsToHighlight String? @map("skills_to_highlight") // JSON array
+  targetSeniority   String? @map("target_seniority")
+  freeTextExtra     String? @map("free_text_extra")
+
+  emailVerified Boolean  @default(false) @map("email_verified")
+  // Secret token: proves ownership of this profile (matches page, deletion).
+  // No accounts/passwords — access is via emailed magic link (simplest robust auth).
+  accessToken   String   @unique @default(cuid()) @map("access_token")
+  embedding     Bytes?   // Float32Array of the profile embedding
+  flagged       Boolean  @default(false)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  matchResults MatchResult[]
+}
+
+model Speaker {
+  id            String   @id @default(cuid())
+  // Stable ID from the scraped source (RainFocus speakerId) so weekly syncs
+  // update rather than duplicate (spec §8).
+  externalId    String?  @unique @map("external_id")
+  name          String
+  title         String?
+  company       String?
+  linkedinUrl   String   @map("linkedin_url")
+  realEmail     String   @map("real_email")
+  emailVerified Boolean  @default(false) @map("email_verified")
+  source        String   @default("self_added") // manual_entry | self_added | scraped
+  accessToken   String   @unique @default(cuid()) @map("access_token")
+  embedding     Bytes?   // aggregate of all sessions + profile (speaker-level matching, spec §12)
+  flagged       Boolean  @default(false)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  sessions Session[]
+}
+
+// Sessions are normalized out of Speaker (spec §1 says one session per speaker
+// record, but §12 requires speaker-level and session-level matches to be
+// distinct and allows multiple relevant sessions per speaker).
+model Session {
+  id              String   @id @default(cuid())
+  externalId      String?  @unique @map("external_id")
+  speakerId       String   @map("speaker_id")
+  sessionTitle    String   @map("session_title")
+  sessionType     String   @map("session_type") // talk | workshop | panel
+  sessionAbstract String   @map("session_abstract")
+  track           String?
+  topics          String   @default("[]") // JSON array
+  sessionTime     String?  @map("session_time")
+  sessionLocation String?  @map("session_location")
+  embedding       Bytes?
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  speaker Speaker @relation(fields: [speakerId], references: [id], onDelete: Cascade)
+}
+
+model Company {
+  id              String   @id @default(cuid())
+  // Stable ID from the scraped source (RainFocus exhibitorID), spec §8.
+  externalId      String?  @unique @map("external_id")
+  name            String
+  companyLinkedin String   @map("company_linkedin")
+  companyWebsite  String   @map("company_website")
+  boothLocation   String?  @map("booth_location")
+  rolesHiring     String   @default("[]") @map("roles_hiring") // JSON array
+  seniorityLevels String   @default("[]") @map("seniority_levels") // JSON array
+  focusAreas      String   @default("[]") @map("focus_areas") // JSON array
+  skillsSought    String   @default("[]") @map("skills_sought") // JSON array
+  prepNotes       String?  @map("prep_notes")
+  contactName     String   @map("contact_name")
+  realEmail       String   @map("real_email")
+  emailVerified   Boolean  @default(false) @map("email_verified")
+  source          String   @default("self_added") // manual_entry | self_added
+  accessToken     String   @unique @default(cuid()) @map("access_token")
+  embedding       Bytes?
+  flagged         Boolean  @default(false)
+  createdAt       DateTime @default(now()) @map("created_at")
+}
+
+// One row per attendee; match lists stored as JSON. A separate normalized
+// match-row table would buy nothing at this scale and complicate rewrites —
+// matches are always replaced wholesale when the engine re-runs.
+model MatchResult {
+  attendeeId     String   @id @map("attendee_id")
+  topSessions    String   @default("[]") @map("top_sessions")
+  topSpeakers    String   @default("[]") @map("top_speakers")
+  topPeople      String   @default("[]") @map("top_people")
+  topCompanies   String   @default("[]") @map("top_companies")
+  computedAt     DateTime @default(now()) @map("computed_at")
+
+  attendee Attendee @relation(fields: [attendeeId], references: [id], onDelete: Cascade)
+}
+
+// Email-verification (and deletion-confirmation) tokens. In dev, the link is
+// also readable from the admin page so the flow is testable without an email
+// provider account.
+model VerificationToken {
+  token      String   @id @default(cuid())
+  entityType String   @map("entity_type") // attendee | speaker | company
+  entityId   String   @map("entity_id")
+  purpose    String   @default("verify_email") // verify_email | delete_data
+  email      String
+  createdAt  DateTime @default(now()) @map("created_at")
+  usedAt     DateTime? @map("used_at")
+}
+
+// Tiny key-value store for operational state (e.g. last scraper-sync time)
+// so scheduled jobs behave sanely across restarts.
+model Meta {
+  key   String @id
+  value String
+}
+
+// Simple persistent rate-limit ledger (per IP and per email). SQLite-backed so
+// it survives restarts; fine at this traffic level.
+model SubmissionLog {
+  id        String   @id @default(cuid())
+  ipHash    String   @map("ip_hash")
+  emailHash String   @map("email_hash")
+  kind      String   // attendee | speaker | company
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([ipHash, createdAt])
+  @@index([emailHash, createdAt])
+}

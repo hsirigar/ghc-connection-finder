@@ -1,0 +1,30 @@
+# Weekly GHC catalog sync (spec §8), run from GitHub Actions rather than the
+# app server: free-tier hosts spin down when idle, so an in-process scheduler
+# can't be trusted to fire. This job writes directly to the production
+# database and is idempotent (stable external IDs), so overlap with the
+# in-process scheduler on an always-on host is harmless.
+#
+# Required repo secret: DATABASE_URL (the Neon connection string).
+name: Weekly GHC catalog sync
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch: {} # allow manual runs from the Actions tab
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - name: Run sync
+        run: npm run sync
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}

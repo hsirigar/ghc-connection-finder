@@ -1,0 +1,66 @@
+import type { Attendee, Company, Session, Speaker } from "@prisma/client";
+import { fromJson } from "./serialize";
+
+// Server-side privacy enforcement (spec §5): every object that leaves the
+// server for another user's consumption passes through one of these shapers.
+// realEmail and accessToken are simply never copied onto the output type, so
+// a leak requires bypassing this module — auditable in one place.
+
+export function publicAttendee(a: Attendee) {
+  return {
+    id: a.id,
+    name: a.name,
+    linkedinUrl: a.linkedinUrl,
+    roleType: a.roleType,
+    careerStage: a.careerStage,
+    topicsOfInterest: fromJson(a.topicsOfInterest),
+    goals: fromJson(a.goals),
+    freeTextGoal: a.freeTextGoal,
+    skillsToHighlight: fromJson(a.skillsToHighlight ?? "[]"),
+  };
+}
+
+export function publicSession(s: Session) {
+  return {
+    id: s.id,
+    speakerId: s.speakerId,
+    sessionTitle: s.sessionTitle,
+    sessionType: s.sessionType,
+    sessionAbstract: s.sessionAbstract,
+    track: s.track,
+    topics: fromJson(s.topics),
+    sessionTime: s.sessionTime,
+    sessionLocation: s.sessionLocation,
+  };
+}
+
+export function publicSpeaker(sp: Speaker & { sessions?: Session[] }) {
+  return {
+    id: sp.id,
+    name: sp.name,
+    title: sp.title,
+    company: sp.company,
+    linkedinUrl: sp.linkedinUrl,
+    sessions: (sp.sessions ?? []).map(publicSession),
+  };
+}
+
+export function publicCompany(c: Company) {
+  return {
+    id: c.id,
+    name: c.name,
+    companyLinkedin: c.companyLinkedin,
+    companyWebsite: c.companyWebsite,
+    boothLocation: c.boothLocation,
+    rolesHiring: fromJson(c.rolesHiring),
+    seniorityLevels: fromJson(c.seniorityLevels),
+    focusAreas: fromJson(c.focusAreas),
+    skillsSought: fromJson(c.skillsSought),
+    prepNotes: c.prepNotes,
+  };
+}
+
+export type PublicAttendee = ReturnType<typeof publicAttendee>;
+export type PublicSpeaker = ReturnType<typeof publicSpeaker>;
+export type PublicSession = ReturnType<typeof publicSession>;
+export type PublicCompany = ReturnType<typeof publicCompany>;
