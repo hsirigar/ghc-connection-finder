@@ -31,8 +31,9 @@ export async function POST(req: Request) {
   const rl = await checkAndLogSubmission(req, realEmail, "company");
   if (!rl.allowed) return jsonError(429, rl.reason!);
 
-  await prisma.company.update({ where: { id: companyId }, data: { contactName, realEmail } });
-  await issueVerification("company", companyId, realEmail);
+  // Claim data is applied only when the confirmation link is clicked (rides
+  // in the token payload), so an unverified claim can't deface a listing.
+  await issueVerification("company", companyId, realEmail, { contactName, realEmail });
 
   return NextResponse.json({ ok: true, message: "Check your email for a confirmation link to finish claiming this listing." });
 }

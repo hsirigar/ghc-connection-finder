@@ -14,6 +14,7 @@ export default async function AttendeesDirectory() {
     const a = publicAttendee(raw);
     return {
       id: a.id,
+      href: `/directory/attendees/${a.id}`,
       title: a.name,
       subtitle: [a.roleType.replace(/_/g, " "), a.careerStage].filter(Boolean).join(" · "),
       body: a.freeTextGoal,

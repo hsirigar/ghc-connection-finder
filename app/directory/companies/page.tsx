@@ -12,6 +12,7 @@ export default async function CompaniesDirectory() {
     const c = publicCompany(raw);
     return {
       id: c.id,
+      href: `/directory/companies/${c.id}`,
       title: c.name,
       subtitle: [c.boothLocation && `Booth: ${c.boothLocation}`, c.seniorityLevels.map((l) => l.replace(/_/g, " ")).join(", ")]
         .filter(Boolean)

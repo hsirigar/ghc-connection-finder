@@ -47,14 +47,13 @@ export async function POST(req: Request) {
   const rl = await checkAndLogSubmission(req, realEmail, "speaker");
   if (!rl.allowed) return jsonError(429, rl.reason!);
 
-  await prisma.speaker.update({
-    where: { id: speakerId },
-    data: {
-      realEmail,
-      ...(linkedinUrl ? { linkedinUrl } : {}),
-    },
+  // Nothing is written to the listing yet: the claim data rides in the token
+  // payload and is applied only when the confirmation link is clicked, so an
+  // unverified claim can't deface a scraped listing.
+  await issueVerification("speaker", speakerId, realEmail, {
+    realEmail,
+    ...(linkedinUrl ? { linkedinUrl } : {}),
   });
-  await issueVerification("speaker", speakerId, realEmail);
 
   return NextResponse.json({ ok: true, message: "Check your email for a confirmation link to finish claiming this listing." });
 }

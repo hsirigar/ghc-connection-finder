@@ -12,9 +12,16 @@ export function baseUrl(): string {
   return process.env.APP_BASE_URL?.replace(/\/$/, "") || "http://localhost:3000";
 }
 
-export async function issueVerification(entityType: EntityType, entityId: string, email: string): Promise<void> {
+export async function issueVerification(
+  entityType: EntityType,
+  entityId: string,
+  email: string,
+  // Field updates applied only on confirmation (e.g. claim data) — nothing
+  // user-supplied touches a listing before its email is verified.
+  payload?: Record<string, string>
+): Promise<void> {
   const t = await prisma.verificationToken.create({
-    data: { entityType, entityId, email, purpose: "verify_email" },
+    data: { entityType, entityId, email, purpose: "verify_email", payload: payload ? JSON.stringify(payload) : null },
   });
   const link = `${baseUrl()}/verify/${t.token}`;
   const label = entityType === "attendee" ? "attendee profile" : entityType === "speaker" ? "speaker listing" : "company listing";
@@ -52,15 +59,24 @@ export async function consumeToken(token: string): Promise<ConsumeResult> {
     return { ok: true, purpose: "delete_data", entityType, entityId: t.entityId, accessToken: null };
   }
 
+  // Deferred claim fields (email/LinkedIn/contact) land together with the
+  // verified flag — never before.
+  let extra: Record<string, string> = {};
+  try {
+    extra = t.payload ? JSON.parse(t.payload) : {};
+  } catch {
+    extra = {};
+  }
+
   let accessToken: string | null = null;
   if (entityType === "attendee") {
-    const a = await prisma.attendee.update({ where: { id: t.entityId }, data: { emailVerified: true } }).catch(() => null);
+    const a = await prisma.attendee.update({ where: { id: t.entityId }, data: { emailVerified: true, ...extra } }).catch(() => null);
     accessToken = a?.accessToken ?? null;
   } else if (entityType === "speaker") {
-    const s = await prisma.speaker.update({ where: { id: t.entityId }, data: { emailVerified: true } }).catch(() => null);
+    const s = await prisma.speaker.update({ where: { id: t.entityId }, data: { emailVerified: true, ...extra } }).catch(() => null);
     accessToken = s?.accessToken ?? null;
   } else {
-    const c = await prisma.company.update({ where: { id: t.entityId }, data: { emailVerified: true } }).catch(() => null);
+    const c = await prisma.company.update({ where: { id: t.entityId }, data: { emailVerified: true, ...extra } }).catch(() => null);
     accessToken = c?.accessToken ?? null;
   }
   if (accessToken === null) return { ok: false, error: "This entry no longer exists." };

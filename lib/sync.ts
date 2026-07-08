@@ -1,6 +1,7 @@
 import { prisma } from "./db";
 import { ensureCatalogEmbeddings, recomputeAllMatches } from "./matching";
-import { toJson } from "./serialize";
+import { sectorTagsFor } from "./sectorTags";
+import { fromJson, toJson } from "./serialize";
 
 // Weekly GHC data sync (spec §8). The official catalog at ghc.anitab.org is a
 // RainFocus widget; its public search API (the same one every visitor's
@@ -20,6 +21,10 @@ import { toJson } from "./serialize";
 const RF_URL = "https://events.rainfocus.com/api/search";
 const RF_PROFILE = () => process.env.GHC_RF_PROFILE_ID || "Xh5jjihi5L8EwEEjIplZkG9RmEmsmPEk";
 const RF_WIDGET = () => process.env.GHC_RF_WIDGET_ID || "nZeaLE1j83n6gXiMHiTabDVB3jCLgG0P";
+// The widget is already scoped to one event, but items are dropped unless
+// their eventId matches this too — belt-and-braces against ever mixing in a
+// previous year's data. GHC 26's eventId is "176350022475100ghc26".
+const RF_EVENT_MATCH = () => process.env.GHC_RF_EVENT_MATCH || "ghc26";
 
 type RfSessionRef = { sessionID?: string; title?: string; speakerRole?: string; published?: string };
 
@@ -74,8 +79,13 @@ async function rfQuery<T>(type: RfType, search?: string): Promise<{ items: T[]; 
   if (!res.ok) throw new Error(`RainFocus API returned ${res.status} for type=${type}`);
   const data = await res.json();
   if (data.responseCode !== "0") throw new Error(`RainFocus API error (${type}): ${data.responseMessage}`);
+  const items: T[] = (data.sectionList ?? []).flatMap((s: { items?: T[] }) => s.items ?? []);
   return {
-    items: (data.sectionList ?? []).flatMap((s: { items?: T[] }) => s.items ?? []),
+    // Guard: only items belonging to the configured event year survive.
+    items: items.filter((it) => {
+      const ev = (it as { eventId?: string }).eventId;
+      return !ev || ev.includes(RF_EVENT_MATCH());
+    }),
     total: Number(data.totalSearchItems ?? 0),
   };
 }
@@ -292,16 +302,23 @@ export async function runGhcSync(): Promise<SyncResult> {
     const externalId = `rf-${ex.exhibitorID}`;
     const tier = (ex.attributevalues ?? []).find((a) => a.attribute_id === "SponsorCatalogTabName")?.value;
 
+    // The exhibitor catalog has no sector data yet; fall back to curated
+    // sector tags for known exhibitors so the directory is filterable. A
+    // claimed listing's own tags always take precedence.
+    const sectorTags = sectorTagsFor(ex.name);
+
     const existing =
       (await prisma.company.findUnique({ where: { externalId } })) ||
       (await prisma.company.findFirst({ where: { name: ex.name.trim() } }));
     if (existing) {
+      const needsTags = existing.source === "scraped" && fromJson(existing.focusAreas).length === 0 && sectorTags.length > 0;
       await prisma.company.update({
         where: { id: existing.id },
         data: {
           externalId: existing.externalId ?? externalId,
           companyLinkedin: existing.companyLinkedin || ex.linkedinLink || "",
           companyWebsite: existing.companyWebsite || ex.externalLink || "",
+          ...(needsTags ? { focusAreas: toJson(sectorTags), embedding: null } : {}),
         },
       });
     } else {
@@ -313,7 +330,7 @@ export async function runGhcSync(): Promise<SyncResult> {
           companyWebsite: ex.externalLink || "",
           rolesHiring: toJson([]),
           seniorityLevels: toJson([]),
-          focusAreas: toJson([]),
+          focusAreas: toJson(sectorTags),
           skillsSought: toJson([]),
           prepNotes: tier ? `GHC sponsor category: ${tier}` : null,
           contactName: "",

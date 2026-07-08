@@ -129,6 +129,10 @@ model VerificationToken {
   entityId   String   @map("entity_id")
   purpose    String   @default("verify_email") // verify_email | delete_data
   email      String
+  // JSON of field updates to apply only once the link is confirmed (e.g. a
+  // claim's contact email/LinkedIn). Nothing user-supplied touches a listing
+  // before its email is verified — prevents defacing scraped listings.
+  payload    String?
   createdAt  DateTime @default(now()) @map("created_at")
   usedAt     DateTime? @map("used_at")
 }

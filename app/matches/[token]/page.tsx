@@ -3,14 +3,16 @@ import { prisma } from "@/lib/db";
 import { computeMatchesForAttendee } from "@/lib/matching";
 import type { CompanyMatch, PersonMatch, SessionMatch, SpeakerMatch } from "@/lib/matching";
 import { publicAttendee, publicCompany, publicSession, publicSpeaker } from "@/lib/publicShape";
+import { MatchSection, type MatchCardData } from "@/components/MatchSections";
 import { DeleteMyProfile } from "./delete";
 
 export const dynamic = "force-dynamic";
 
 // Personal match page, addressed by the attendee's secret access token
 // (delivered via verified email — no accounts/passwords). Four sections per
-// spec §12: attendee, speaker, session, and company matches, each showing its
-// match percentage, threshold-cut rather than fixed top-k.
+// spec §12, each previewing the strongest matches with a "See all" toggle.
+// The page is permanent: attendees can come back to it any time, and matches
+// refresh automatically as the catalog and community grow.
 
 const STALE_MS = 15 * 60 * 1000;
 
@@ -26,11 +28,12 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
       </div>
     );
   }
+  // Hard gate: no matches of any kind before email verification (spec §6).
   if (!attendee.emailVerified) {
     return (
       <div className="mx-auto max-w-md text-center py-12 space-y-2">
         <h1 className="text-xl font-semibold">Almost there</h1>
-        <p className="text-sm text-stone-600">Verify your email first — check your inbox for the confirmation link.</p>
+        <p className="text-sm text-stone-600">Verify your email first — check your inbox (and spam folder) for the confirmation link.</p>
       </div>
     );
   }
@@ -61,75 +64,114 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
   const personById = new Map(people.map((p) => [p.id, publicAttendee(p)]));
   const companyById = new Map(companies.map((c) => [c.id, publicCompany(c)]));
 
+  const sessionCards: MatchCardData[] = sessionMatches.flatMap((m) => {
+    const s = sessionById.get(m.sessionId);
+    if (!s) return [];
+    return [{
+      id: m.sessionId,
+      href: `/directory/speakers/${s.speakerId}`,
+      percent: m.percent,
+      title: s.sessionTitle,
+      subtitle: [s.sessionType, s.speakerName, s.sessionTime, s.sessionLocation].filter(Boolean).join(" · "),
+      why: m.why,
+      tags: s.topics,
+    }];
+  });
+
+  const speakerCards: MatchCardData[] = speakerMatches.flatMap((m) => {
+    const s = speakerById.get(m.speakerId);
+    if (!s) return [];
+    return [{
+      id: m.speakerId,
+      href: `/directory/speakers/${s.id}`,
+      percent: m.percent,
+      title: s.name,
+      subtitle: [s.title, s.company].filter(Boolean).join(" · "),
+      why: m.why,
+      tags: [...new Set(s.sessions.flatMap((x) => x.topics))],
+      linkedin: s.linkedinUrl || undefined,
+    }];
+  });
+
+  const personCards: MatchCardData[] = personMatches.flatMap((m) => {
+    const p = personById.get(m.attendeeId);
+    if (!p) return [];
+    return [{
+      id: m.attendeeId,
+      href: `/directory/attendees/${p.id}`,
+      percent: m.percent,
+      title: p.name,
+      subtitle: p.roleType.replace(/_/g, " "),
+      why: m.why,
+      icebreaker: m.icebreaker,
+      tags: p.topicsOfInterest,
+      linkedin: p.linkedinUrl || undefined,
+    }];
+  });
+
+  const companyCards: MatchCardData[] = companyMatches.flatMap((m) => {
+    const c = companyById.get(m.companyId);
+    if (!c) return [];
+    return [{
+      id: m.companyId,
+      href: `/directory/companies/${c.id}`,
+      percent: m.percent,
+      title: c.name,
+      subtitle: [c.boothLocation && `Booth: ${c.boothLocation}`, c.rolesHiring.slice(0, 3).join(", ")].filter(Boolean).join(" · "),
+      why: m.why,
+      prep: m.prepBlurb,
+      tags: c.focusAreas,
+      linkedin: c.companyLinkedin || undefined,
+      website: c.companyWebsite || undefined,
+    }];
+  });
+
   const isStudentBranch = attendee.roleType === "student" || attendee.roleType === "career_switcher";
+  const firstName = attendee.name.split(" ")[0];
 
   return (
     <div className="space-y-10">
-      <div>
-        <h1 className="text-2xl font-bold">Your GHC matches, {attendee.name}</h1>
+      <div className="rounded-xl bg-purple-50 border border-purple-100 p-6">
+        <h1 className="text-2xl font-bold">Your GHC game plan, {firstName}</h1>
         <p className="text-sm text-stone-600 mt-1">
-          Everything above the match threshold is shown — some people get 2 strong matches, some get 20. Bookmark this
-          page; the link is your private key to it.
+          Matched from your interests — strongest first, and only what clears the match threshold (no padding).
+          <strong> Bookmark this page</strong>: this link is your private key to it, and it refreshes as new speakers,
+          sessions, companies, and attendees join.
         </p>
       </div>
 
-      <MatchSection title="Attendee matches" emptyText={attendee.contactVisible ? "No mutual attendee matches above the threshold yet — check back as more people join." : "You opted out of attendee matching. Re-submit the questionnaire with visibility on to get people matches."}>
-        {personMatches.map((m) => {
-          const p = personById.get(m.attendeeId);
-          if (!p) return null;
-          return (
-            <MatchCard key={m.attendeeId} percent={m.percent} title={p.name} subtitle={p.roleType.replace(/_/g, " ")} linkedin={p.linkedinUrl}>
-              <p>{m.why}</p>
-              <p className="text-stone-500 italic mt-1">Icebreaker: {m.icebreaker}</p>
-              {p.topicsOfInterest.length > 0 && <Tags tags={p.topicsOfInterest} />}
-            </MatchCard>
-          );
-        })}
-      </MatchSection>
+      <MatchSection
+        title="Sessions picked for you"
+        blurb="Talks and workshops whose content matches what you said you want out of GHC."
+        emptyText="No sessions clear the bar yet — most GHC session abstracts publish closer to the event, so check back."
+        cards={sessionCards}
+      />
 
-      <MatchSection title="Speaker matches" emptyText="No speaker profiles above the threshold yet.">
-        {speakerMatches.map((m) => {
-          const s = speakerById.get(m.speakerId);
-          if (!s) return null;
-          return (
-            <MatchCard key={m.speakerId} percent={m.percent} title={s.name} subtitle={[s.title, s.company].filter(Boolean).join(" · ")} linkedin={s.linkedinUrl}>
-              <p>{m.why}</p>
-              {s.sessions.length > 0 && (
-                <p className="text-xs text-stone-500 mt-1">Sessions: {s.sessions.map((x) => x.sessionTitle).join(" · ")}</p>
-              )}
-            </MatchCard>
-          );
-        })}
-      </MatchSection>
+      <MatchSection
+        title="Speakers in your field"
+        blurb="People on stage whose overall expertise lines up with your interests — worth catching after their talk."
+        emptyText="No speakers clear the bar yet — check back as the catalog grows."
+        cards={speakerCards}
+      />
 
-      <MatchSection title="Session matches" emptyText="No individual sessions above the threshold yet.">
-        {sessionMatches.map((m) => {
-          const s = sessionById.get(m.sessionId);
-          if (!s) return null;
-          return (
-            <MatchCard key={m.sessionId} percent={m.percent} title={s.sessionTitle} subtitle={`${s.sessionType} · ${s.speakerName}${s.sessionTime ? ` · ${s.sessionTime}` : ""}${s.sessionLocation ? ` · ${s.sessionLocation}` : ""}`}>
-              <p>{m.why}</p>
-              {s.topics.length > 0 && <Tags tags={s.topics} />}
-            </MatchCard>
-          );
-        })}
-      </MatchSection>
+      <MatchSection
+        title="Attendees with similar interests"
+        blurb="Mutual matches only: you both opted into being visible."
+        emptyText={
+          attendee.contactVisible
+            ? "No mutual attendee matches yet — this fills in as more people join and opt into visibility."
+            : "You opted out of attendee matching. Re-submit the questionnaire with visibility on to appear here."
+        }
+        cards={personCards}
+      />
 
       {isStudentBranch && (
-        <MatchSection title="Company / role matches" emptyText="No recruiting companies above the threshold yet.">
-          {companyMatches.map((m) => {
-            const c = companyById.get(m.companyId);
-            if (!c) return null;
-            return (
-              <MatchCard key={m.companyId} percent={m.percent} title={c.name} subtitle={[c.boothLocation && `Booth: ${c.boothLocation}`, c.rolesHiring.join(", ")].filter(Boolean).join(" · ")} linkedin={c.companyLinkedin} website={c.companyWebsite}>
-                <p>{m.why}</p>
-                <p className="mt-1 rounded bg-amber-50 border border-amber-200 px-2 py-1 text-amber-900">
-                  <span className="font-medium">Prep:</span> {m.prepBlurb}
-                </p>
-              </MatchCard>
-            );
-          })}
-        </MatchSection>
+        <MatchSection
+          title="Companies to visit"
+          blurb="Recruiting at GHC and compatible with the roles you're seeking — each with a prep note."
+          emptyText="No companies clear the bar yet. Most listings are thin until recruiters claim them — browse the full company directory meanwhile."
+          cards={companyCards}
+        />
       )}
 
       <div className="border-t border-stone-200 pt-6 flex flex-wrap items-center gap-4 text-sm">
@@ -138,55 +180,6 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
         </Link>
         <DeleteMyProfile token={token} />
       </div>
-    </div>
-  );
-}
-
-function MatchSection({ title, emptyText, children }: { title: string; emptyText: string; children: React.ReactNode }) {
-  const items = Array.isArray(children) ? children.filter(Boolean) : children ? [children] : [];
-  return (
-    <section className="space-y-3">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      {items.length === 0 ? <p className="text-sm text-stone-500">{emptyText}</p> : <div className="grid gap-3 sm:grid-cols-2">{children}</div>}
-    </section>
-  );
-}
-
-function MatchCard({ percent, title, subtitle, linkedin, website, children }: { percent: number; title: string; subtitle?: string; linkedin?: string; website?: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="font-medium">{title}</p>
-          {subtitle && <p className="text-xs text-stone-500">{subtitle}</p>}
-        </div>
-        <span className="shrink-0 rounded-full bg-purple-100 text-purple-800 text-xs font-semibold px-2.5 py-1">{percent}% match</span>
-      </div>
-      <div className="text-sm text-stone-700 mt-2">{children}</div>
-      <div className="mt-2 flex gap-3 text-xs">
-        {linkedin && (
-          <a href={linkedin} target="_blank" rel="noopener noreferrer" className="text-purple-800 underline">
-            LinkedIn
-          </a>
-        )}
-        {website && (
-          <a href={website} target="_blank" rel="noopener noreferrer" className="text-purple-800 underline">
-            Website
-          </a>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Tags({ tags }: { tags: string[] }) {
-  return (
-    <div className="mt-2 flex flex-wrap gap-1">
-      {tags.slice(0, 8).map((t) => (
-        <span key={t} className="rounded-full bg-stone-100 text-stone-600 text-xs px-2 py-0.5">
-          {t}
-        </span>
-      ))}
     </div>
   );
 }

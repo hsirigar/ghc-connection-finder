@@ -4,11 +4,14 @@
 // The full dataset is small (hundreds of rows), so shipping it to the browser
 // and filtering there is simpler and snappier than server-side querying.
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { inputClass } from "@/components/forms";
 
 export type DirectoryCard = {
   id: string;
+  /** Detail page for this entry; the whole card is clickable. */
+  href: string;
   title: string;
   subtitle?: string;
   body?: string;
@@ -61,10 +64,14 @@ export function FilterableDirectory({ cards, searchPlaceholder }: { cards: Direc
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         {filtered.map((c) => (
-          <div key={c.id} className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
+          <Link
+            key={c.id}
+            href={c.href}
+            className="block rounded-xl border border-stone-200 bg-white p-4 shadow-sm hover:border-purple-400 hover:shadow transition"
+          >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-medium">{c.title}</p>
+                <p className="font-medium text-purple-900">{c.title}</p>
                 {c.subtitle && <p className="text-xs text-stone-500">{c.subtitle}</p>}
               </div>
               {c.badge && <span className="shrink-0 rounded-full bg-stone-100 text-stone-600 text-xs px-2 py-0.5">{c.badge}</span>}
@@ -82,13 +89,24 @@ export function FilterableDirectory({ cards, searchPlaceholder }: { cards: Direc
             {c.links.length > 0 && (
               <div className="mt-2 flex gap-3 text-xs">
                 {c.links.map((l) => (
-                  <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="text-purple-800 underline">
+                  <span
+                    key={l.href}
+                    role="link"
+                    tabIndex={0}
+                    className="text-purple-800 underline cursor-pointer"
+                    onClick={(e) => {
+                      // External links inside a card that is itself a Link.
+                      e.preventDefault();
+                      e.stopPropagation();
+                      window.open(l.href, "_blank", "noopener,noreferrer");
+                    }}
+                  >
                     {l.label}
-                  </a>
+                  </span>
                 ))}
               </div>
             )}
-          </div>
+          </Link>
         ))}
       </div>
     </div>

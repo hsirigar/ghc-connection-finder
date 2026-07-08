@@ -12,6 +12,7 @@ export default async function SpeakersDirectory() {
     const s = publicSpeaker(raw);
     return {
       id: s.id,
+      href: `/directory/speakers/${s.id}`,
       title: s.name,
       subtitle: [s.title, s.company].filter(Boolean).join(" · "),
       body: s.sessions.map((x) => `${x.sessionTitle}${x.sessionTime ? ` (${x.sessionTime})` : ""} — ${x.sessionAbstract}`).join(" • "),
