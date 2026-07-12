@@ -1,7 +1,7 @@
 "use client";
 
 // Small form primitives shared by the three submission flows. Plain
-// controlled inputs — a form library would be more code than this at this size.
+// controlled inputs - a form library would be more code than this at this size.
 
 import { useState } from "react";
 

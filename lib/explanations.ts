@@ -3,7 +3,7 @@ import { fromJson } from "./serialize";
 
 // Explanation generation (spec §4 step 3, §9). Two tiers:
 //  1. Templated (default, $0): built from *specific* overlap between what the
-//     attendee wrote and the candidate's content — named topics, skills, and
+//     attendee wrote and the candidate's content - named topics, skills, and
 //     abstract keywords, never generic filler.
 //  2. GROQ_API_KEY set: the strongest matches get rewritten by Llama 3.3 70B
 //     on Groq's free tier (a big model reasons better about "why this fits";
@@ -60,7 +60,7 @@ export function sessionWhy(a: Attendee, s: Session): string {
   const sharedWords = sharedKeywords(attendeeFreeText(a), `${s.sessionTitle} ${s.sessionAbstract}`);
   const specifics = [...new Set([...sharedTags, ...sharedWords])].slice(0, 3);
   if (specifics.length > 0)
-    return `Covers ${listOut(specifics)} — which you named in your questionnaire.`;
+    return `Covers ${listOut(specifics)}, which you named in your questionnaire.`;
   if (s.track) return `Sits in the ${s.track} track, the closest track to the interests you listed.`;
   return `Content is close to your stated interests (${listOut(fromJson(a.topicsOfInterest), 2) || "your questionnaire answers"}).`;
 }
@@ -74,7 +74,7 @@ export function speakerWhy(a: Attendee, sp: Speaker & { sessions: Session[] }): 
   const who = [sp.title, sp.company].filter(Boolean).join(", ");
   const talk = sp.sessions[0]?.sessionTitle;
   if (specifics.length > 0)
-    return `${who ? `${who}. ` : ""}Speaking on ${listOut(specifics)}${talk ? ` in "${talk}"` : ""} — directly in your stated area.`;
+    return `${who ? `${who}. ` : ""}Speaking on ${listOut(specifics)}${talk ? ` in "${talk}"` : ""} , directly in your stated area.`;
   return `${who ? `${who}. ` : ""}${talk ? `Their session "${talk}" is` : "Their speaking profile is"} the nearest in the lineup to what you said you're targeting.`;
 }
 
@@ -90,7 +90,7 @@ export function personWhy(a: Attendee, b: Attendee): { why: string; icebreaker: 
   const why = whyParts.length > 0 ? `${whyParts.join(", and ")}.` : `Your questionnaire answers overlap strongly with theirs.`;
   const icebreaker =
     sharedTopics.length > 0
-      ? `"I'm also into ${sharedTopics[0]} — what are you hoping to find on that at GHC?"`
+      ? `"I'm also into ${sharedTopics[0]}. What are you hoping to find on that at GHC?"`
       : `"What's the one thing you want to walk away from GHC with?"`;
   return { why: why.charAt(0).toUpperCase() + why.slice(1), icebreaker };
 }
@@ -107,12 +107,12 @@ export function companyPrep(a: Attendee, c: Company): { why: string; prepBlurb: 
   const sharedFocus = overlap(fromJson(c.focusAreas), attendeeTags(a));
 
   const whyParts: string[] = [];
-  if (rolesHiring.length > 0) whyParts.push(`hiring ${listOut(rolesHiring, 2)}${myRoles.length ? ` — you're seeking ${listOut(myRoles, 2)}` : ""}`);
+  if (rolesHiring.length > 0) whyParts.push(`hiring ${listOut(rolesHiring, 2)}${myRoles.length ? ` - you're seeking ${listOut(myRoles, 2)}` : ""}`);
   if (sharedFocus.length > 0) whyParts.push(`works in ${listOut(sharedFocus, 2)}, which you listed`);
   const why = whyParts.length > 0 ? `${c.name}: ${whyParts.join("; ")}.` : `${c.name}'s listed roles align with your questionnaire.`;
 
   const prepParts: string[] = [];
-  if (have.length > 0) prepParts.push(`Open with your ${listOut(have)} — it's on their wanted list.`);
+  if (have.length > 0) prepParts.push(`Open with your ${listOut(have)}; it's on their wanted list.`);
   if (missing.length > 0) prepParts.push(`They also want ${listOut(missing)}; skim the basics beforehand so it doesn't stall the conversation.`);
   if (c.prepNotes && !c.prepNotes.startsWith("GHC sponsor category")) prepParts.push(c.prepNotes);
   if (prepParts.length === 0) prepParts.push(`Check their careers page and bring one specific question about the team's current work.`);
@@ -121,8 +121,8 @@ export function companyPrep(a: Attendee, c: Company): { why: string; prepBlurb: 
 
 // ---------------------------------------------------------------------------
 // Optional LLM rewrite via Groq. Batched: one call rewrites several blurbs
-// (spec §4: keep API usage proportional to shortlist size). Llama 3.3 70B —
-// the biggest free-tier model — because 2-sentence "why this fits" quality
+// (spec §4: keep API usage proportional to shortlist size). Llama 3.3 70B -
+// the biggest free-tier model - because 2-sentence "why this fits" quality
 // tracks model reasoning ability, and at this volume it's $0 either way.
 
 const GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";

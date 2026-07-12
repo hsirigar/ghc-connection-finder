@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { jsonError, zodMessage } from "@/lib/api";
+import { isLocalhost, jsonError, zodMessage } from "@/lib/api";
 import { checkAndLogSubmission } from "@/lib/ratelimit";
 import { issueVerification } from "@/lib/verification";
 
@@ -11,7 +11,7 @@ const claimSchema = z.object({
   realEmail: z.string().trim().toLowerCase().email(),
 });
 
-// POST /api/companies/claim — same pattern as the speaker claim (spec §2).
+// POST /api/companies/claim - same pattern as the speaker claim (spec §2).
 export async function POST(req: Request) {
   let body: unknown;
   try {
@@ -33,7 +33,11 @@ export async function POST(req: Request) {
 
   // Claim data is applied only when the confirmation link is clicked (rides
   // in the token payload), so an unverified claim can't deface a listing.
-  await issueVerification("company", companyId, realEmail, { contactName, realEmail });
+  const { link, delivered } = await issueVerification("company", companyId, realEmail, { contactName, realEmail });
 
-  return NextResponse.json({ ok: true, message: "Check your email for a confirmation link to finish claiming this listing." });
+  return NextResponse.json({
+    ok: true,
+    message: "Check your email (including spam) for a confirmation link to finish claiming this listing.",
+    ...(isLocalhost() && !delivered ? { devVerifyUrl: link } : {}),
+  });
 }

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { fuzzySearch } from "@/lib/fuzzy";
 
-// GET /api/search/speakers?q=... — fuzzy lookup for the "I'm speaking" flow
+// GET /api/search/speakers?q=... - fuzzy lookup for the "I'm speaking" flow
 // (spec §2): search by name or session title. Includes unverified scraped/
 // manual entries so speakers can find and claim their imported listing, but
 // hides self-added entries that never verified (those aren't trustworthy yet).

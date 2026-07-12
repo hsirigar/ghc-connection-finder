@@ -4,10 +4,10 @@ import { fromJson } from "./serialize";
 // Server-side privacy enforcement (spec §5): every object that leaves the
 // server for another user's consumption passes through one of these shapers.
 // realEmail and accessToken are simply never copied onto the output type, so
-// a leak requires bypassing this module — auditable in one place.
+// a leak requires bypassing this module - auditable in one place.
 
 // Questionnaire answers (topics, goals, free text, skills) are the attendee's
-// private input to the matching engine — they are NEVER exposed to other
+// private input to the matching engine - they are NEVER exposed to other
 // users. Public identity is name + role type + LinkedIn only (spec §5 makes
 // LinkedIn the public contact channel). Match explanations may reference only
 // *shared* interests, computed server-side in lib/explanations.ts.

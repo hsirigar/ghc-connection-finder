@@ -41,6 +41,7 @@ model Attendee {
   createdAt     DateTime @default(now()) @map("created_at")
 
   matchResults MatchResult[]
+  planItems    PlanItem[]
 }
 
 model Speaker {
@@ -54,6 +55,12 @@ model Speaker {
   linkedinUrl   String   @map("linkedin_url")
   realEmail     String   @map("real_email")
   emailVerified Boolean  @default(false) @map("email_verified")
+  // Identity approval, separate from email verification: email proves inbox
+  // ownership, approval says "we believe this person is who they claim".
+  // Auto-granted when the verifying email's domain matches the stated
+  // company; otherwise an admin approves. Scraped/manual entries don't use it
+  // (their content came from the official catalog).
+  approved      Boolean  @default(false)
   source        String   @default("self_added") // manual_entry | self_added | scraped
   accessToken   String   @unique @default(cuid()) @map("access_token")
   embedding     Bytes?   // aggregate of all sessions + profile (speaker-level matching, spec §12)
@@ -61,6 +68,38 @@ model Speaker {
   createdAt     DateTime @default(now()) @map("created_at")
 
   sessions Session[]
+}
+
+// A private planner item: a session to attend, a person to meet, a company
+// booth to visit, or a custom to-do. Notes are structured (talking points +
+// free notes) and visible only to their owner.
+model PlanItem {
+  id            String   @id @default(cuid())
+  attendeeId    String   @map("attendee_id")
+  entityType    String   @map("entity_type") // session | speaker | company | attendee | custom
+  entityId      String?  @map("entity_id")
+  title         String   // denormalized snapshot so custom items and deleted entities still render
+  subtitle      String   @default("")
+  status        String   @default("planned") // planned | done
+  talkingPoints String   @default("") @map("talking_points")
+  notes         String   @default("")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  attendee Attendee @relation(fields: [attendeeId], references: [id], onDelete: Cascade)
+
+  @@unique([attendeeId, entityType, entityId])
+}
+
+// Product analytics: one row per meaningful action, no PII beyond an optional
+// attendee id in meta. Powers the /admin metrics panel and the eval script.
+model AppEvent {
+  id        String   @id @default(cuid())
+  name      String
+  meta      String   @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([name, createdAt])
 }
 
 // Sessions are normalized out of Speaker (spec §1 says one session per speaker

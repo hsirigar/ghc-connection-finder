@@ -1,6 +1,6 @@
 // Lightweight fuzzy matching for duplicate detection (spec §2): normalized
 // string comparison + character-trigram similarity. At dozens-to-hundreds of
-// rows a linear scan in JS is simpler and plenty fast — no DB extension or
+// rows a linear scan in JS is simpler and plenty fast - no DB extension or
 // search library needed.
 
 const COMPANY_SUFFIXES = /\b(inc|llc|ltd|corp|corporation|co|company|gmbh|plc)\b\.?/g;

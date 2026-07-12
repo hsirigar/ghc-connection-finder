@@ -6,12 +6,12 @@ import { recomputeAllMatches } from "@/lib/matching";
 import { runGhcSync } from "@/lib/sync";
 
 const schema = z.object({
-  action: z.enum(["flag", "unflag", "delete", "verify", "recompute_matches", "run_sync"]),
+  action: z.enum(["flag", "unflag", "delete", "verify", "approve", "recompute_matches", "run_sync"]),
   entityType: z.enum(["attendee", "speaker", "company"]).optional(),
   entityId: z.string().optional(),
 });
 
-// POST /api/admin/actions — moderation controls behind ADMIN_TOKEN (spec §6).
+// POST /api/admin/actions - moderation controls behind ADMIN_TOKEN (spec §6).
 export async function POST(req: Request) {
   if (!requireAdmin(req)) return jsonError(401, "Unauthorized");
 
@@ -47,6 +47,11 @@ export async function POST(req: Request) {
     if (action === "flag") await t.update({ where: { id: entityId }, data: { flagged: true } });
     if (action === "unflag") await t.update({ where: { id: entityId }, data: { flagged: false } });
     if (action === "verify") await t.update({ where: { id: entityId }, data: { emailVerified: true } });
+    // Identity approval is a speaker concept (see prisma schema comment).
+    if (action === "approve") {
+      if (entityType !== "speaker") return jsonError(400, "approve applies to speakers");
+      await prisma.speaker.update({ where: { id: entityId }, data: { approved: true } });
+    }
     if (action === "delete") await t.delete({ where: { id: entityId } });
   } catch {
     return jsonError(404, "Entity not found");

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { fuzzySearch } from "@/lib/fuzzy";
 
-// GET /api/search/companies?q=... — fuzzy lookup for the recruiting flow
+// GET /api/search/companies?q=... - fuzzy lookup for the recruiting flow
 // (spec §2): normalized matching so "google llc" finds "Google".
 export async function GET(req: Request) {
   const q = new URL(req.url).searchParams.get("q")?.trim() ?? "";

@@ -76,7 +76,7 @@ export default function SpeakPage() {
           )}
           {searched && (
             <button className="text-sm text-purple-800 underline" onClick={() => setMode("add")}>
-              I&apos;m not listed — add myself
+              I&apos;m not listed. Add myself
             </button>
           )}
         </div>
@@ -92,7 +92,7 @@ function ClaimForm({ target, onBack }: { target: SearchResult | Dupe; onBack: ()
   const [realEmail, setRealEmail] = useState("");
   const [linkedinUrl, setLinkedinUrl] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; message: string; devVerifyUrl?: string } | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -105,21 +105,40 @@ function ClaimForm({ target, onBack }: { target: SearchResult | Dupe; onBack: ()
         body: JSON.stringify({ speakerId: target.id, realEmail, ...(linkedinUrl ? { linkedinUrl } : {}) }),
       });
       const data = await res.json();
-      setResult(res.ok ? { ok: true, message: data.message } : { ok: false, message: data.error });
+      setResult(res.ok ? { ok: true, message: data.message, devVerifyUrl: data.devVerifyUrl } : { ok: false, message: data.error });
     } catch {
-      setResult({ ok: false, message: "Network error — please try again." });
+      setResult({ ok: false, message: "Network error. Please try again." });
     } finally {
       setBusy(false);
     }
   }
 
-  if (result?.ok) return <Notice kind="success">{result.message}</Notice>;
+  if (result?.ok)
+    return (
+      <Notice kind="success">
+        {result.message}
+        {result.devVerifyUrl && (
+          <p className="mt-2">
+            <span className="font-medium">Local dev shortcut</span> (email delivery unavailable):{" "}
+            <a href={result.devVerifyUrl} className="underline">
+              open your verification link
+            </a>
+          </p>
+        )}
+      </Notice>
+    );
   return (
     <form onSubmit={submit} className="space-y-5">
       <Notice kind="info">
         Claiming listing for <strong>{target.name}</strong>. We&apos;ll email you a confirmation link to prove it&apos;s you.
+        Using your company email address speeds up the identity check.
       </Notice>
-      <Field label="Your email" required hint="Private — verification only, never shown publicly.">
+      <Notice kind="error">
+        <strong>Impersonation warning:</strong> claiming a listing that isn&apos;t yours is prohibited. Claims are
+        reviewed, and impersonating another person leads to immediate removal, a ban from this service, and a report to
+        the event organizers.
+      </Notice>
+      <Field label="Your email" required hint="Private: used for verification only, never shown publicly. Company email = faster approval.">
         <TextInput type="email" value={realEmail} onChange={(e) => setRealEmail(e.target.value)} required />
       </Field>
       <Field label="Your LinkedIn URL" hint="Public. Add it if your imported listing doesn't have one.">
@@ -152,7 +171,7 @@ function AddSpeakerForm({ onBack, onClaim }: { onBack: () => void; onClaim: (d: 
   const [sessionType, setSessionType] = useState<(typeof SESSION_TYPES)[number] | null>(null);
   const [topics, setTopics] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; message: string; devVerifyUrl?: string } | null>(null);
   const [duplicates, setDuplicates] = useState<Dupe[]>([]);
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -185,17 +204,30 @@ function AddSpeakerForm({ onBack, onClaim }: { onBack: () => void; onClaim: (d: 
       if (res.status === 409 && data.duplicates) {
         setDuplicates(data.duplicates);
       } else {
-        setResult(res.ok ? { ok: true, message: data.message } : { ok: false, message: data.error });
+        setResult(res.ok ? { ok: true, message: data.message, devVerifyUrl: data.devVerifyUrl } : { ok: false, message: data.error });
         setDuplicates([]);
       }
     } catch {
-      setResult({ ok: false, message: "Network error — please try again." });
+      setResult({ ok: false, message: "Network error. Please try again." });
     } finally {
       setBusy(false);
     }
   }
 
-  if (result?.ok) return <Notice kind="success">{result.message}</Notice>;
+  if (result?.ok)
+    return (
+      <Notice kind="success">
+        {result.message}
+        {result.devVerifyUrl && (
+          <p className="mt-2">
+            <span className="font-medium">Local dev shortcut</span> (email delivery unavailable):{" "}
+            <a href={result.devVerifyUrl} className="underline">
+              open your verification link
+            </a>
+          </p>
+        )}
+      </Notice>
+    );
   return (
     <form
       onSubmit={(e) => {
@@ -219,7 +251,7 @@ function AddSpeakerForm({ onBack, onClaim }: { onBack: () => void; onClaim: (d: 
       <Field label="LinkedIn URL" required hint="Public.">
         <TextInput value={form.linkedinUrl} onChange={set("linkedinUrl")} required placeholder="https://linkedin.com/in/you" />
       </Field>
-      <Field label="Email" required hint="Private — your listing goes live after you click the confirmation link.">
+      <Field label="Email" required hint="Private. Your listing goes live after you click the confirmation link.">
         <TextInput type="email" value={form.realEmail} onChange={set("realEmail")} required />
       </Field>
       <Field label="Session title" required>
@@ -256,15 +288,20 @@ function AddSpeakerForm({ onBack, onClaim }: { onBack: () => void; onClaim: (d: 
                   {d.name}
                 </button>{" "}
                 {d.company && <span className="text-stone-600">({d.company})</span>}
-                {d.sessionTitles.length > 0 && <span className="text-stone-500 text-xs"> — {d.sessionTitles.join(" · ")}</span>}
+                {d.sessionTitles.length > 0 && <span className="text-stone-500 text-xs">: {d.sessionTitles.join(" · ")}</span>}
               </li>
             ))}
           </ul>
           <button type="button" disabled={busy} className="rounded bg-purple-700 px-3 py-1.5 text-white text-sm" onClick={() => submit(true)}>
-            None of these — create my new listing
+            None of these. Create my new listing
           </button>
         </Notice>
       )}
+      <Notice kind="error">
+        <strong>Impersonation warning:</strong> adding yourself as someone you are not is prohibited. New speaker
+        listings are identity-checked (automatic for company email addresses, manual review otherwise), and
+        impersonation leads to removal, a ban, and a report to the event organizers.
+      </Notice>
       {result && !result.ok && <Notice kind="error">{result.message}</Notice>}
       <div className="flex gap-3">
         <SubmitButton busy={busy}>Add me</SubmitButton>

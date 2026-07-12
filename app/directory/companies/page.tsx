@@ -17,7 +17,7 @@ export default async function CompaniesDirectory() {
       subtitle: [c.boothLocation && `Booth: ${c.boothLocation}`, c.seniorityLevels.map((l) => l.replace(/_/g, " ")).join(", ")]
         .filter(Boolean)
         .join(" · "),
-      body: [c.rolesHiring.length > 0 ? `Hiring: ${c.rolesHiring.join(", ")}` : "", c.prepNotes ?? ""].filter(Boolean).join(" — "),
+      body: [c.rolesHiring.length > 0 ? `Hiring: ${c.rolesHiring.join(", ")}` : "", c.prepNotes ?? ""].filter(Boolean).join(". "),
       tags: [...new Set([...c.focusAreas, ...c.skillsSought])],
       // Scraped exhibitor entries may lack links until claimed.
       links: [

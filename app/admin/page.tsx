@@ -24,15 +24,36 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     );
   }
 
-  const [attendees, speakers, companies, pendingTokens, lastSync] = await Promise.all([
-    prisma.attendee.findMany({ orderBy: { createdAt: "desc" } }),
-    prisma.speaker.findMany({ orderBy: { createdAt: "desc" }, include: { sessions: true } }),
-    prisma.company.findMany({ orderBy: { createdAt: "desc" } }),
-    prisma.verificationToken.findMany({ where: { usedAt: null }, orderBy: { createdAt: "desc" }, take: 30 }),
-    prisma.meta.findUnique({ where: { key: "last_ghc_sync" } }),
-  ]);
+  // eslint-disable-next-line react-hooks/purity -- server component rendered per request (force-dynamic); wall-clock window is intentional
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const [attendees, speakers, companies, pendingTokens, lastSync, matchResults, planItemCount, eventRows] =
+    await Promise.all([
+      prisma.attendee.findMany({ orderBy: { createdAt: "desc" } }),
+      prisma.speaker.findMany({ orderBy: { createdAt: "desc" }, include: { sessions: true } }),
+      prisma.company.findMany({ orderBy: { createdAt: "desc" } }),
+      prisma.verificationToken.findMany({ where: { usedAt: null }, orderBy: { createdAt: "desc" }, take: 30 }),
+      prisma.meta.findUnique({ where: { key: "last_ghc_sync" } }),
+      prisma.matchResult.findMany(),
+      prisma.planItem.count(),
+      prisma.appEvent.groupBy({ by: ["name"], _count: true, where: { createdAt: { gte: thirtyDaysAgo } } }),
+    ]);
 
   const emailConfigured = Boolean(process.env.RESEND_API_KEY);
+
+  // --- Product metrics (see EVALUATION.md for definitions) ---
+  const verifiedAttendees = attendees.filter((a) => a.emailVerified);
+  const events = Object.fromEntries(eventRows.map((e) => [e.name, e._count]));
+  const matchCounts = matchResults.map(
+    (m) =>
+      (JSON.parse(m.topSpeakers) as unknown[]).length +
+      (JSON.parse(m.topSessions) as unknown[]).length +
+      (JSON.parse(m.topPeople) as unknown[]).length +
+      (JSON.parse(m.topCompanies) as unknown[]).length
+  );
+  const avgMatches = matchCounts.length > 0 ? Math.round(matchCounts.reduce((a, b) => a + b, 0) / matchCounts.length) : 0;
+  const allSessions = speakers.flatMap((s) => s.sessions);
+  const withAbstract = allSessions.filter((s) => s.sessionAbstract.trim().length > 0).length;
+  const needsReview = speakers.filter((s) => s.emailVerified && !s.approved && !s.flagged);
 
   return (
     <div className="space-y-8">
@@ -45,13 +66,50 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         {emailConfigured ? "Resend" : "dev mode (links shown below)"}
       </p>
 
+      <section className="rounded-xl border border-stone-200 bg-white p-4">
+        <h2 className="font-semibold text-sm mb-3">Metrics (last 30 days)</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+          <Metric label="Signups" value={events["attendee_created"] ?? 0} />
+          <Metric label="Verified attendees" value={verifiedAttendees.length} />
+          <Metric label="Match page views" value={events["match_page_view"] ?? 0} />
+          <Metric label="Avg matches / attendee" value={avgMatches} />
+          <Metric label="Planner items" value={planItemCount} />
+          <Metric label="Calendar exports" value={events["ics_exported"] ?? 0} />
+          <Metric label="Email failures" value={events["email_delivery_failed"] ?? 0} />
+          <Metric label="Sessions w/ abstract" value={`${withAbstract}/${allSessions.length}`} />
+        </div>
+      </section>
+
+      {needsReview.length > 0 && (
+        <section className="rounded-xl border border-amber-300 bg-amber-50 p-4">
+          <h2 className="font-semibold text-sm mb-2">Speaker identity review needed ({needsReview.length})</h2>
+          <p className="text-xs text-stone-600 mb-2">
+            Email verified, but the address domain doesn&apos;t match their stated company. Check their LinkedIn
+            against the listing, then approve or delete.
+          </p>
+          <AdminTable
+            title=""
+            rows={needsReview.map((s) => ({
+              id: s.id,
+              entityType: "speaker" as const,
+              name: s.name,
+              detail: [s.company, s.source].filter(Boolean).join(" · "),
+              verified: s.emailVerified,
+              flagged: s.flagged,
+              needsApproval: true,
+            }))}
+            adminToken={adminToken!}
+          />
+        </section>
+      )}
+
       {/* Always shown to the admin (not only in dev mode): if the email
           provider rejects a send (e.g. Resend test-mode restrictions), this
           is the only way to recover the link. */}
       {pendingTokens.length > 0 && (
         <section className="rounded-xl border border-blue-200 bg-blue-50 p-4">
           <h2 className="font-semibold text-sm mb-2">
-            Pending verification links {emailConfigured ? "(emailed — listed here in case delivery failed)" : "(dev mode — would have been emailed)"}
+            Pending verification links {emailConfigured ? "(emailed; listed here in case delivery failed)" : "(dev mode; would have been emailed)"}
           </h2>
           <ul className="space-y-1 text-xs">
             {pendingTokens.map((t) => (
@@ -108,18 +166,27 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   );
 }
 
+function Metric({ label, value }: { label: string; value: number | string }) {
+  return (
+    <div className="rounded-lg bg-stone-50 border border-stone-100 px-3 py-2">
+      <p className="text-lg font-semibold">{value}</p>
+      <p className="text-xs text-stone-500">{label}</p>
+    </div>
+  );
+}
+
 function AdminTable({
   title,
   rows,
   adminToken,
 }: {
   title: string;
-  rows: { id: string; entityType: "attendee" | "speaker" | "company"; name: string; detail: string; verified: boolean; flagged: boolean }[];
+  rows: { id: string; entityType: "attendee" | "speaker" | "company"; name: string; detail: string; verified: boolean; flagged: boolean; needsApproval?: boolean }[];
   adminToken: string;
 }) {
   return (
     <section className="space-y-2">
-      <h2 className="font-semibold">{title}</h2>
+      {title && <h2 className="font-semibold">{title}</h2>}
       {rows.length === 0 ? (
         <p className="text-sm text-stone-500">None yet.</p>
       ) : (
@@ -140,7 +207,7 @@ function AdminTable({
                     )}
                   </td>
                   <td className="px-3 py-2">
-                    <AdminRowActions adminToken={adminToken} entityType={r.entityType} entityId={r.id} flagged={r.flagged} verified={r.verified} />
+                    <AdminRowActions adminToken={adminToken} entityType={r.entityType} entityId={r.id} flagged={r.flagged} verified={r.verified} needsApproval={r.needsApproval} />
                   </td>
                 </tr>
               ))}

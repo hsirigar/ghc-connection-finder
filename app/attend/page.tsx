@@ -35,7 +35,7 @@ export default function AttendPage() {
   const [freeTextExtra, setFreeTextExtra] = useState("");
 
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; message: string; devVerifyUrl?: string } | null>(null);
 
   const isStudentBranch = roleType === "student" || roleType === "career_switcher";
 
@@ -66,9 +66,9 @@ export default function AttendPage() {
         }),
       });
       const data = await res.json();
-      setResult(res.ok ? { ok: true, message: data.message } : { ok: false, message: data.error ?? "Something went wrong." });
+      setResult(res.ok ? { ok: true, message: data.message, devVerifyUrl: data.devVerifyUrl } : { ok: false, message: data.error ?? "Something went wrong." });
     } catch {
-      setResult({ ok: false, message: "Network error — please try again." });
+      setResult({ ok: false, message: "Network error. Please try again." });
     } finally {
       setBusy(false);
     }
@@ -84,18 +84,28 @@ export default function AttendPage() {
       </div>
 
       {result?.ok ? (
-        <Notice kind="success">{result.message}</Notice>
+        <Notice kind="success">
+          {result.message}
+          {result.devVerifyUrl && (
+            <p className="mt-2">
+              <span className="font-medium">Local dev shortcut</span> (email delivery unavailable):{" "}
+              <a href={result.devVerifyUrl} className="underline">
+                open your verification link
+              </a>
+            </p>
+          )}
+        </Notice>
       ) : (
         <form onSubmit={submit} className="space-y-5">
           <Field label="Name" required>
             <TextInput value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />
           </Field>
 
-          <Field label="Email" required hint="Private — used only to verify you and send your match link. Never shown to anyone.">
+          <Field label="Email" required hint="Private. Used only to verify you and send your match link, never shown to anyone.">
             <TextInput type="email" value={realEmail} onChange={(e) => setRealEmail(e.target.value)} required />
           </Field>
 
-          <Field label="LinkedIn URL" required hint="Public — this is how matches will reach you.">
+          <Field label="LinkedIn URL" required hint="Public. This is how matches will reach you.">
             <TextInput value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} required placeholder="https://linkedin.com/in/you" />
           </Field>
 

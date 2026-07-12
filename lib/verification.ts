@@ -1,5 +1,7 @@
 import { prisma } from "./db";
 import { deletionEmail, sendEmail, verificationEmail } from "./email";
+import { emailMatchesCompany } from "./identity";
+import { track } from "./track";
 
 // Email-verification + deletion-confirmation flows (spec §6, §7). No accounts
 // or passwords anywhere: possession of the emailed link is the identity proof.
@@ -16,16 +18,18 @@ export async function issueVerification(
   entityType: EntityType,
   entityId: string,
   email: string,
-  // Field updates applied only on confirmation (e.g. claim data) — nothing
+  // Field updates applied only on confirmation (e.g. claim data): nothing
   // user-supplied touches a listing before its email is verified.
   payload?: Record<string, string>
-): Promise<void> {
+): Promise<{ link: string; delivered: boolean }> {
   const t = await prisma.verificationToken.create({
     data: { entityType, entityId, email, purpose: "verify_email", payload: payload ? JSON.stringify(payload) : null },
   });
   const link = `${baseUrl()}/verify/${t.token}`;
   const label = entityType === "attendee" ? "attendee profile" : entityType === "speaker" ? "speaker listing" : "company listing";
-  await sendEmail({ to: email, ...verificationEmail(link, label) });
+  const { delivered } = await sendEmail({ to: email, ...verificationEmail(link, label) });
+  if (!delivered) track("email_delivery_failed", { entityType });
+  return { link, delivered };
 }
 
 export async function issueDeletion(entityType: EntityType, entityId: string, email: string): Promise<void> {
@@ -60,7 +64,7 @@ export async function consumeToken(token: string): Promise<ConsumeResult> {
   }
 
   // Deferred claim fields (email/LinkedIn/contact) land together with the
-  // verified flag — never before.
+  // verified flag - never before.
   let extra: Record<string, string> = {};
   try {
     extra = t.payload ? JSON.parse(t.payload) : {};
@@ -75,6 +79,18 @@ export async function consumeToken(token: string): Promise<ConsumeResult> {
   } else if (entityType === "speaker") {
     const s = await prisma.speaker.update({ where: { id: t.entityId }, data: { emailVerified: true, ...extra } }).catch(() => null);
     accessToken = s?.accessToken ?? null;
+    if (s) {
+      // Identity approval: company-domain email auto-approves; anything else
+      // waits for the admin (visible in the review queue). Applies to
+      // self-added listings; claims on catalog listings are also checked so
+      // suspicious claims surface for review.
+      const auto = emailMatchesCompany(t.email, s.company);
+      if (auto && !s.approved) {
+        await prisma.speaker.update({ where: { id: s.id }, data: { approved: true } });
+      } else if (!auto && !s.approved) {
+        track("speaker_needs_review", { speakerId: s.id, source: s.source });
+      }
+    }
   } else {
     const c = await prisma.company.update({ where: { id: t.entityId }, data: { emailVerified: true, ...extra } }).catch(() => null);
     accessToken = c?.accessToken ?? null;

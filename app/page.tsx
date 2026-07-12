@@ -54,7 +54,7 @@ export default function Home() {
           <Link href="/directory/attendees" className="font-medium text-purple-800 underline">
             attendees
           </Link>{" "}
-          — no signup needed.
+          , no signup needed.
         </p>
       </section>
     </div>

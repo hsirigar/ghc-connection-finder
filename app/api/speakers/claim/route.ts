@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { jsonError, zodMessage } from "@/lib/api";
+import { isLocalhost, jsonError, zodMessage } from "@/lib/api";
 import { checkAndLogSubmission } from "@/lib/ratelimit";
 import { issueVerification } from "@/lib/verification";
 
@@ -22,9 +22,9 @@ const claimSchema = z.object({
     .optional(),
 });
 
-// POST /api/speakers/claim — an existing (typically scraped/imported) speaker
+// POST /api/speakers/claim - an existing (typically scraped/imported) speaker
 // confirms "this is me" (spec §2: if found, select yourself and confirm
-// identity — no duplicate created). Identity proof is the email verification
+// identity - no duplicate created). Identity proof is the email verification
 // link; a claim never flips a listing to verified by itself.
 export async function POST(req: Request) {
   let body: unknown;
@@ -50,10 +50,15 @@ export async function POST(req: Request) {
   // Nothing is written to the listing yet: the claim data rides in the token
   // payload and is applied only when the confirmation link is clicked, so an
   // unverified claim can't deface a scraped listing.
-  await issueVerification("speaker", speakerId, realEmail, {
+  const { link, delivered } = await issueVerification("speaker", speakerId, realEmail, {
     realEmail,
     ...(linkedinUrl ? { linkedinUrl } : {}),
   });
 
-  return NextResponse.json({ ok: true, message: "Check your email for a confirmation link to finish claiming this listing." });
+  return NextResponse.json({
+    ok: true,
+    message:
+      "Check your email (including spam) for a confirmation link to finish claiming this listing. Claims from non-company email addresses get a quick moderator identity check.",
+    ...(isLocalhost() && !delivered ? { devVerifyUrl: link } : {}),
+  });
 }

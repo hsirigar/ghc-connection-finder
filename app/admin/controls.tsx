@@ -52,12 +52,14 @@ export function AdminRowActions({
   entityId,
   flagged,
   verified,
+  needsApproval,
 }: {
   adminToken: string;
   entityType: "attendee" | "speaker" | "company";
   entityId: string;
   flagged: boolean;
   verified: boolean;
+  needsApproval?: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -73,6 +75,11 @@ export function AdminRowActions({
   const btn = "text-xs underline disabled:opacity-50";
   return (
     <div className="flex gap-2">
+      {needsApproval && (
+        <button disabled={busy} className={`${btn} font-semibold text-green-700`} onClick={() => run("approve")}>
+          approve identity
+        </button>
+      )}
       <button disabled={busy} className={`${btn} text-amber-700`} onClick={() => run(flagged ? "unflag" : "flag")}>
         {flagged ? "unflag" : "flag"}
       </button>

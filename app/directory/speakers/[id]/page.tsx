@@ -4,12 +4,13 @@ import { prisma } from "@/lib/db";
 import { publicSpeaker } from "@/lib/publicShape";
 import { visibleSpeakerWhere } from "@/lib/visibility";
 import { ExternalLinks, ProfileSection, ProfileShell, TagRow } from "@/components/ProfilePage";
+import { AddToPlan } from "@/components/planner";
 
 export const dynamic = "force-dynamic";
 
 export default async function SpeakerDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  // Same visibility rules as the directory list — no peeking at hidden rows.
+  // Same visibility rules as the directory list - no peeking at hidden rows.
   const raw = await prisma.speaker.findFirst({ where: { id, ...visibleSpeakerWhere }, include: { sessions: true } });
   if (!raw) notFound();
   const s = publicSpeaker(raw);
@@ -22,10 +23,13 @@ export default async function SpeakerDetail({ params }: { params: Promise<{ id: 
       subtitle={[s.title, s.company].filter(Boolean).join(" · ")}
       badge={`${s.sessions.length} session${s.sessions.length === 1 ? "" : "s"}`}
     >
-      <ExternalLinks links={[{ label: "LinkedIn", href: s.linkedinUrl }]} />
+      <div className="flex items-center gap-4">
+        <ExternalLinks links={[{ label: "LinkedIn", href: s.linkedinUrl }]} />
+        <AddToPlan entityType="speaker" entityId={s.id} small />
+      </div>
       {!s.linkedinUrl && (
         <p className="text-xs text-stone-500">
-          Imported from the official GHC catalog — no contact link until the speaker{" "}
+          Imported from the official GHC catalog. No contact link until the speaker{" "}
           <Link href="/speak" className="underline text-purple-800">
             claims this listing
           </Link>
@@ -37,11 +41,14 @@ export default async function SpeakerDetail({ params }: { params: Promise<{ id: 
         <div className="space-y-3">
           {s.sessions.map((x) => (
             <div key={x.id} className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm space-y-2">
-              <div>
-                <p className="font-medium">{x.sessionTitle}</p>
-                <p className="text-xs text-stone-500">
-                  {[x.sessionType, x.track, x.sessionTime, x.sessionLocation].filter(Boolean).join(" · ")}
-                </p>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-medium">{x.sessionTitle}</p>
+                  <p className="text-xs text-stone-500">
+                    {[x.sessionType, x.track, x.sessionTime, x.sessionLocation].filter(Boolean).join(" · ")}
+                  </p>
+                </div>
+                <AddToPlan entityType="session" entityId={x.id} small />
               </div>
               {x.sessionAbstract ? (
                 <p className="text-sm text-stone-700">{x.sessionAbstract}</p>

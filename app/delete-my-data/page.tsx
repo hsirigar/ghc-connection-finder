@@ -21,7 +21,7 @@ export default function DeleteMyDataPage() {
       const data = await res.json();
       setResult(res.ok ? { ok: true, message: data.message } : { ok: false, message: data.error });
     } catch {
-      setResult({ ok: false, message: "Network error — please try again." });
+      setResult({ ok: false, message: "Network error - please try again." });
     } finally {
       setBusy(false);
     }
@@ -33,7 +33,7 @@ export default function DeleteMyDataPage() {
         <h1 className="text-2xl font-bold">Delete my data</h1>
         <p className="text-sm text-stone-600 mt-1">
           Enter the email you signed up with and we&apos;ll send a confirmation link that permanently deletes
-          everything associated with it — attendee profile, speaker listing, and/or company listing.
+          everything associated with it - attendee profile, speaker listing, and/or company listing.
         </p>
       </div>
       {result?.ok ? (

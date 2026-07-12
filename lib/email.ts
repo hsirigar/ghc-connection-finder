@@ -1,6 +1,6 @@
 // Email delivery abstraction. Two modes:
 //  - RESEND_API_KEY set  -> send via Resend HTTP API (free tier: 100/day,
-//    3,000/month — plenty for this project's scale, and no SDK dependency).
+//    3,000/month - plenty for this project's scale, and no SDK dependency).
 //  - not set (dev)       -> log the link to the server console. The token is
 //    also stored in the DB, so the admin page can show pending links, making
 //    the whole flow testable with zero external accounts.

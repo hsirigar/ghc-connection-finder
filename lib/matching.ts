@@ -13,7 +13,7 @@ import { visibleCompanyWhere, visibleSpeakerWhere } from "./visibility";
 
 // The matching engine (spec §4, §12). Runs as a batch over one attendee or
 // everyone; in-memory brute-force cosine similarity, which at low-thousands of
-// 384-dim vectors is a few milliseconds — a vector DB would be pure overhead
+// 384-dim vectors is a few milliseconds - a vector DB would be pure overhead
 // (spec §7).
 
 export type SessionMatch = { sessionId: string; speakerId: string; percent: number; why: string };
@@ -106,7 +106,7 @@ export async function computeMatchesForAttendee(attendeeId: string): Promise<voi
   ]);
 
   // Only companies with confirmed recruiting data are matchable. Scraped
-  // exhibitors are sponsors/exhibitors until someone lists actual roles —
+  // exhibitors are sponsors/exhibitors until someone lists actual roles -
   // recommending "visit this booth for a job" without knowing they're hiring
   // would be a false promise. They stay browsable in the directory.
   const companies = allCompanies.filter(
@@ -122,7 +122,7 @@ export async function computeMatchesForAttendee(attendeeId: string): Promise<voi
       .filter((x) => x.percent >= threshold)
       .sort((a, b) => b.percent - a.percent);
 
-  // §12: no fixed top-k — everything above the threshold is shown.
+  // §12: no fixed top-k - everything above the threshold is shown.
   const speakerMatches: SpeakerMatch[] = scored(speakers, (sp) => bytesToEmbedding(sp.embedding)).map(
     ({ item, percent }) => ({ speakerId: item.id, percent, why: speakerWhy(me, item) })
   );

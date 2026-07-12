@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { jsonError, zodMessage } from "@/lib/api";
+import { isLocalhost, jsonError, zodMessage } from "@/lib/api";
 import { checkAndLogSubmission } from "@/lib/ratelimit";
 import { toJson } from "@/lib/serialize";
+import { track } from "@/lib/track";
 import { attendeeSchema } from "@/lib/validation";
 import { issueVerification } from "@/lib/verification";
 
@@ -45,11 +46,14 @@ export async function POST(req: Request) {
     ? await prisma.attendee.update({ where: { id: existing.id }, data: { ...data, emailVerified: false } })
     : await prisma.attendee.create({ data: { ...data, realEmail: a.realEmail } });
 
-  await issueVerification("attendee", attendee.id, a.realEmail);
+  const { link, delivered } = await issueVerification("attendee", attendee.id, a.realEmail);
+  track(existing ? "attendee_resubmitted" : "attendee_created", { attendeeId: attendee.id });
 
   return NextResponse.json({
     ok: true,
     updated: Boolean(existing),
-    message: "Check your email for a confirmation link — your matches unlock once you verify.",
+    message: "Check your email (including spam) for a confirmation link. Your matches unlock once you verify.",
+    // Local development convenience only: never exposed in production.
+    ...(isLocalhost() && !delivered ? { devVerifyUrl: link } : {}),
   });
 }

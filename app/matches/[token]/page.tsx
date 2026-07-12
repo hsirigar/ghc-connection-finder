@@ -3,13 +3,15 @@ import { prisma } from "@/lib/db";
 import { computeMatchesForAttendee } from "@/lib/matching";
 import type { CompanyMatch, PersonMatch, SessionMatch, SpeakerMatch } from "@/lib/matching";
 import { publicAttendee, publicCompany, publicSession, publicSpeaker } from "@/lib/publicShape";
+import { track } from "@/lib/track";
 import { MatchSection, type MatchCardData } from "@/components/MatchSections";
+import { TokenSaver } from "@/components/planner";
 import { DeleteMyProfile } from "./delete";
 
 export const dynamic = "force-dynamic";
 
 // Personal match page, addressed by the attendee's secret access token
-// (delivered via verified email — no accounts/passwords). Four sections per
+// (delivered via verified email - no accounts/passwords). Four sections per
 // spec §12, each previewing the strongest matches with a "See all" toggle.
 // The page is permanent: attendees can come back to it any time, and matches
 // refresh automatically as the catalog and community grow.
@@ -33,7 +35,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
     return (
       <div className="mx-auto max-w-md text-center py-12 space-y-2">
         <h1 className="text-xl font-semibold">Almost there</h1>
-        <p className="text-sm text-stone-600">Verify your email first — check your inbox (and spam folder) for the confirmation link.</p>
+        <p className="text-sm text-stone-600">Verify your email first. Check your inbox (and spam folder) for the confirmation link.</p>
       </div>
     );
   }
@@ -52,7 +54,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
   const personMatches: PersonMatch[] = JSON.parse(result?.topPeople ?? "[]");
   const companyMatches: CompanyMatch[] = JSON.parse(result?.topCompanies ?? "[]");
 
-  // Resolve matched IDs to public shapes (never raw rows) — spec §5.
+  // Resolve matched IDs to public shapes (never raw rows) - spec §5.
   const [speakers, sessions, people, companies] = await Promise.all([
     prisma.speaker.findMany({ where: { id: { in: speakerMatches.map((m) => m.speakerId) } }, include: { sessions: true } }),
     prisma.session.findMany({ where: { id: { in: sessionMatches.map((m) => m.sessionId) } }, include: { speaker: true } }),
@@ -75,6 +77,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
       subtitle: [s.sessionType, s.speakerName, s.sessionTime, s.sessionLocation].filter(Boolean).join(" · "),
       why: m.why,
       tags: s.topics,
+      plan: { entityType: "session" as const, entityId: s.id },
     }];
   });
 
@@ -90,6 +93,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
       why: m.why,
       tags: [...new Set(s.sessions.flatMap((x) => x.topics))],
       linkedin: s.linkedinUrl || undefined,
+      plan: { entityType: "speaker" as const, entityId: s.id },
     }];
   });
 
@@ -108,6 +112,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
       icebreaker: m.icebreaker,
       tags: [],
       linkedin: p.linkedinUrl || undefined,
+      plan: { entityType: "attendee" as const, entityId: p.id },
     }];
   });
 
@@ -125,34 +130,43 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
       tags: c.focusAreas,
       linkedin: c.companyLinkedin || undefined,
       website: c.companyWebsite || undefined,
+      plan: { entityType: "company" as const, entityId: c.id },
     }];
   });
 
   const isStudentBranch = attendee.roleType === "student" || attendee.roleType === "career_switcher";
   const firstName = attendee.name.split(" ")[0];
 
+  track("match_page_view", { attendeeId: attendee.id });
+
   return (
     <div className="space-y-10">
+      <TokenSaver token={token} />
       <div className="rounded-xl bg-purple-50 border border-purple-100 p-6">
-        <h1 className="text-2xl font-bold">Your GHC game plan, {firstName}</h1>
+        <h1 className="text-2xl font-bold">Your GHC matches, {firstName}</h1>
         <p className="text-sm text-stone-600 mt-1">
-          Matched from your interests — strongest first, and only what clears the match threshold (no padding).
-          <strong> Bookmark this page</strong>: this link is your private key to it, and it refreshes as new speakers,
+          Matched from your interests: strongest first, and only what clears the match threshold (no padding).
+          <strong> Bookmark this page</strong>. This link is your private key, and matches refresh as new speakers,
           sessions, companies, and attendees join.
         </p>
+        <div className="mt-3">
+          <Link href={`/plan/${token}`} className="inline-block rounded-lg bg-purple-700 px-4 py-2 text-sm font-medium text-white hover:bg-purple-800">
+            Open my GHC plan →
+          </Link>
+        </div>
       </div>
 
       <MatchSection
         title="Sessions picked for you"
-        blurb="Talks and workshops whose content matches what you said you want out of GHC."
-        emptyText="No sessions clear the bar yet — most GHC session abstracts publish closer to the event, so check back."
+        blurb="Talks and workshops matching what you said you want out of GHC. Note: most abstracts aren't published yet, so session matching currently runs on titles; it sharpens automatically as GHC publishes full descriptions."
+        emptyText="No sessions clear the bar yet. Most GHC session abstracts publish closer to the event, so check back."
         cards={sessionCards}
       />
 
       <MatchSection
         title="Speakers in your field"
-        blurb="People on stage whose overall expertise lines up with your interests — worth catching after their talk."
-        emptyText="No speakers clear the bar yet — check back as the catalog grows."
+        blurb="People on stage whose expertise lines up with your interests. Worth catching right after their talk."
+        emptyText="No speakers clear the bar yet. Check back as the catalog grows."
         cards={speakerCards}
       />
 
@@ -161,7 +175,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
         blurb="Mutual matches only: you both opted into being visible."
         emptyText={
           attendee.contactVisible
-            ? "No mutual attendee matches yet — this fills in as more people join and opt into visibility."
+            ? "No mutual attendee matches yet. This fills in as more people join and opt into visibility."
             : "You opted out of attendee matching. Re-submit the questionnaire with visibility on to appear here."
         }
         cards={personCards}
@@ -170,8 +184,8 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
       {isStudentBranch && (
         <MatchSection
           title="Companies to visit"
-          blurb="Only companies with confirmed open roles compatible with what you're seeking — each with a prep note."
-          emptyText="No companies with confirmed roles match yet. Exhibitors appear here once they list what they're hiring for — browse the full exhibitor directory meanwhile."
+          blurb="Only companies with confirmed open roles compatible with what you're seeking, each with a prep note."
+          emptyText="No companies with confirmed roles match yet. Exhibitors appear here once they list what they're hiring for. Browse the full exhibitor directory meanwhile."
           cards={companyCards}
         />
       )}

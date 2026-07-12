@@ -4,7 +4,7 @@ import { normalizeName } from "./fuzzy";
 // currently publishes no sector/description data (empty until AnitaB fills
 // profiles in), which left the company directory unfilterable. These are
 // deliberately coarse, public-knowledge facts (Abbott = healthcare), applied
-// by the sync ONLY when a company has no tags of its own — a claimed/enriched
+// by the sync ONLY when a company has no tags of its own - a claimed/enriched
 // listing always wins, and future scraped descriptions take precedence too.
 
 const SECTOR_MAP: Record<string, string[]> = {

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { publicCompany } from "@/lib/publicShape";
 import { visibleCompanyWhere } from "@/lib/visibility";
 import { ExternalLinks, ProfileSection, ProfileShell, TagRow } from "@/components/ProfilePage";
+import { AddToPlan } from "@/components/planner";
 
 export const dynamic = "force-dynamic";
 
@@ -21,12 +22,15 @@ export default async function CompanyDetail({ params }: { params: Promise<{ id: 
       title={c.name}
       subtitle={c.boothLocation ? `Booth: ${c.boothLocation}` : undefined}
     >
-      <ExternalLinks
-        links={[
-          { label: "Website", href: c.companyWebsite },
-          { label: "LinkedIn", href: c.companyLinkedin },
-        ]}
-      />
+      <div className="flex items-center gap-4">
+        <ExternalLinks
+          links={[
+            { label: "Website", href: c.companyWebsite },
+            { label: "LinkedIn", href: c.companyLinkedin },
+          ]}
+        />
+        <AddToPlan entityType="company" entityId={c.id} small />
+      </div>
 
       {c.focusAreas.length > 0 && (
         <ProfileSection title="Focus areas">
@@ -60,7 +64,7 @@ export default async function CompanyDetail({ params }: { params: Promise<{ id: 
 
       {!enriched && (
         <p className="text-xs text-stone-500">
-          Imported from the official GHC exhibitor list — role and skill details appear once the company{" "}
+          Imported from the official GHC exhibitor list. Role and skill details appear once the company{" "}
           <Link href="/company" className="underline text-purple-800">
             claims this listing
           </Link>

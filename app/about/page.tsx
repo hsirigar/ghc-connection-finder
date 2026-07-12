@@ -14,7 +14,7 @@ export default function AboutPage() {
         <h2 className="text-lg font-semibold text-stone-900">What this is</h2>
         <p>
           GHC is huge, and most attendees only figure out who they should have met on the flight home. This site takes
-          a short questionnaire about your goals and interests and matches you — before the event — with the speakers,
+          a short questionnaire about your goals and interests and matches you, before the event, with the speakers,
           sessions, recruiting companies, and fellow attendees most relevant to you. You can also browse the full
           directories without filling anything out.
         </p>
@@ -27,12 +27,12 @@ export default function AboutPage() {
             Your email is used <strong>only</strong> for verification and sending you your match link. It is never
             shown to other users or included in any listing.
           </li>
-          <li>Your LinkedIn URL is the public contact method for every listing — that&apos;s the tradeoff for being findable.</li>
+          <li>Your LinkedIn URL is the public contact method for every listing; that&apos;s the tradeoff for being findable.</li>
           <li>
             Attendee-to-attendee matching is strictly mutual: you only appear to others (and they to you) if both
             sides opted in.
           </li>
-          <li>Speaker and company listings are public by design — that&apos;s the point of the directory — but must be email-verified before going live.</li>
+          <li>Speaker and company listings are public by design (that&apos;s the point of the directory) but must be email-verified before going live.</li>
           <li>
             You can <Link href="/delete-my-data" className="underline text-purple-800">delete your data</Link> at any
             time, either from your match page or by requesting a deletion link by email.

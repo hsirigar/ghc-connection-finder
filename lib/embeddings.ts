@@ -5,7 +5,7 @@
 //    hundreds-to-low-thousands of short profiles it's more than adequate.
 //  - The model (~25 MB quantized) downloads once on first use and is cached
 //    on disk; embedding a profile takes a few ms afterwards.
-// Alternatives considered: OpenAI text-embedding-3-small (~$0.02/1M tokens —
+// Alternatives considered: OpenAI text-embedding-3-small (~$0.02/1M tokens -
 // cheap but needs an account + key), Cohere/Voyage free tiers (rate-limited,
 // still need accounts). Local wins on simplicity and cost.
 
@@ -65,8 +65,8 @@ export function cosine(a: Float32Array, b: Float32Array): number {
  * piecewise-linear calibration. Raw cosine under MiniLM never reaches the
  * 70-100 range users read as "strong match" (unrelated short texts ≈ 0-0.2,
  * genuinely strong matches ≈ 0.5-0.8), so raw*100 systematically understates.
- * The curve below was anchored on the real GHC 26 catalog: cosine 0.50 — the
- * empirically-tuned "good match" cutoff — displays as ~73%, and the ceiling
+ * The curve below was anchored on the real GHC 26 catalog: cosine 0.50 - the
+ * empirically-tuned "good match" cutoff - displays as ~73%, and the ceiling
  * of observed strong matches (~0.7-0.8) lands at 90-95%. Monotonic, so
  * ranking is unchanged; only the display scale is calibrated.
  */
@@ -93,7 +93,7 @@ export function toMatchPercent(cos: number): number {
 
 export function matchThresholdPercent(): number {
   const v = Number(process.env.MATCH_THRESHOLD_PERCENT);
-  // Default 75 on the calibrated scale ≈ cosine 0.52 — slightly stricter than
+  // Default 75 on the calibrated scale ≈ cosine 0.52 - slightly stricter than
   // the empirically-tuned cutoff, per product decision (only strong matches).
   return Number.isFinite(v) && v > 0 ? v : 75;
 }

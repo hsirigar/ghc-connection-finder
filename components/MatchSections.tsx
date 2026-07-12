@@ -5,6 +5,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { AddToPlan } from "@/components/planner";
 
 const PREVIEW_COUNT = 6;
 
@@ -20,6 +21,7 @@ export type MatchCardData = {
   tags: string[];
   linkedin?: string;
   website?: string;
+  plan?: { entityType: "session" | "speaker" | "company" | "attendee"; entityId: string };
 };
 
 export function MatchSection({
@@ -95,11 +97,12 @@ function MatchCard({ card: c }: { card: MatchCardData }) {
           ))}
         </div>
       )}
-      <div className="mt-2 flex gap-3 text-xs">
+      <div className="mt-2 flex items-center gap-3 text-xs">
         {c.linkedin && (
           <ExternalMini href={c.linkedin} label="LinkedIn" />
         )}
         {c.website && <ExternalMini href={c.website} label="Website" />}
+        {c.plan && <AddToPlan small entityType={c.plan.entityType} entityId={c.plan.entityId} />}
       </div>
     </>
   );

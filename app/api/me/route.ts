@@ -8,7 +8,7 @@ import { attendeeEditSchema } from "@/lib/validation";
 // Self-service endpoints for an attendee's own profile. Possession of the
 // access token (delivered via verified email) is the ownership proof.
 
-// GET /api/me?token= — the attendee's own answers, for the edit form. This is
+// GET /api/me?token= - the attendee's own answers, for the edit form. This is
 // the ONLY place questionnaire answers leave the server, and only to their owner.
 export async function GET(req: Request) {
   const token = new URL(req.url).searchParams.get("token");
@@ -30,7 +30,7 @@ export async function GET(req: Request) {
   });
 }
 
-// PUT /api/me?token= — update answers. Email is not editable (it's the
+// PUT /api/me?token= - update answers. Email is not editable (it's the
 // verified identity); everything else can change, then matches recompute.
 export async function PUT(req: Request) {
   const token = new URL(req.url).searchParams.get("token");
@@ -68,10 +68,10 @@ export async function PUT(req: Request) {
   });
   await computeMatchesForAttendee(attendee.id).catch((e) => console.error("[matching]", e));
 
-  return NextResponse.json({ ok: true, message: "Answers updated — your matches have been refreshed." });
+  return NextResponse.json({ ok: true, message: "Answers updated. Your matches have been refreshed." });
 }
 
-// DELETE /api/me?token= — immediate self-deletion (spec §7).
+// DELETE /api/me?token= - immediate self-deletion (spec §7).
 export async function DELETE(req: Request) {
   const token = new URL(req.url).searchParams.get("token");
   if (!token) return jsonError(400, "Missing token");

@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "GHC Connection Finder",
   description:
-    "Find the speakers, sessions, companies, and people worth your time at the Grace Hopper Celebration. Independent community project — not affiliated with AnitaB.org.",
+    "Find the speakers, sessions, companies, and people worth your time at the Grace Hopper Celebration. Independent community project, not affiliated with AnitaB.org.",
 };
 
 export default function RootLayout({

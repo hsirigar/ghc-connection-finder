@@ -32,7 +32,7 @@ export function VerifyConfirm({ token, purpose, entityType }: { token: string; p
         setDone("Your data has been permanently deleted.");
       }
     } catch {
-      setError("Network error — please try again.");
+      setError("Network error. Please try again.");
     } finally {
       setBusy(false);
     }

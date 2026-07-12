@@ -42,7 +42,7 @@ export default function CompanyPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold">My company is recruiting at GHC</h1>
-        <p className="text-sm text-stone-600 mt-1">First, search for your company — it may already be listed.</p>
+        <p className="text-sm text-stone-600 mt-1">First, search for your company. It may already be listed.</p>
       </div>
 
       {mode === "search" && (
@@ -75,7 +75,7 @@ export default function CompanyPage() {
           )}
           {searched && (
             <button className="text-sm text-purple-800 underline" onClick={() => setMode("add")}>
-              Not listed — add my company
+              Not listed. Add my company
             </button>
           )}
         </div>
@@ -99,7 +99,7 @@ function ClaimCompanyForm({ target, onBack }: { target: { id: string; name: stri
   const [contactName, setContactName] = useState("");
   const [realEmail, setRealEmail] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; message: string; devVerifyUrl?: string } | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -112,15 +112,28 @@ function ClaimCompanyForm({ target, onBack }: { target: { id: string; name: stri
         body: JSON.stringify({ companyId: target.id, contactName, realEmail }),
       });
       const data = await res.json();
-      setResult(res.ok ? { ok: true, message: data.message } : { ok: false, message: data.error });
+      setResult(res.ok ? { ok: true, message: data.message, devVerifyUrl: data.devVerifyUrl } : { ok: false, message: data.error });
     } catch {
-      setResult({ ok: false, message: "Network error — please try again." });
+      setResult({ ok: false, message: "Network error. Please try again." });
     } finally {
       setBusy(false);
     }
   }
 
-  if (result?.ok) return <Notice kind="success">{result.message}</Notice>;
+  if (result?.ok)
+    return (
+      <Notice kind="success">
+        {result.message}
+        {result.devVerifyUrl && (
+          <p className="mt-2">
+            <span className="font-medium">Local dev shortcut</span> (email delivery unavailable):{" "}
+            <a href={result.devVerifyUrl} className="underline">
+              open your verification link
+            </a>
+          </p>
+        )}
+      </Notice>
+    );
   return (
     <form onSubmit={submit} className="space-y-5">
       <Notice kind="info">
@@ -129,7 +142,7 @@ function ClaimCompanyForm({ target, onBack }: { target: { id: string; name: stri
       <Field label="Your name" required hint="Internal contact for this listing.">
         <TextInput value={contactName} onChange={(e) => setContactName(e.target.value)} required maxLength={120} />
       </Field>
-      <Field label="Your work email" required hint="Private — verification only.">
+      <Field label="Your work email" required hint="Private. Used for verification only.">
         <TextInput type="email" value={realEmail} onChange={(e) => setRealEmail(e.target.value)} required />
       </Field>
       {result && !result.ok && <Notice kind="error">{result.message}</Notice>}
@@ -158,7 +171,7 @@ function AddCompanyForm({ onBack, onClaim }: { onBack: () => void; onClaim: (d: 
   const [focusAreas, setFocusAreas] = useState<string[]>([]);
   const [skillsSought, setSkillsSought] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; message: string; devVerifyUrl?: string } | null>(null);
   const [duplicates, setDuplicates] = useState<Dupe[]>([]);
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -186,17 +199,30 @@ function AddCompanyForm({ onBack, onClaim }: { onBack: () => void; onClaim: (d: 
       if (res.status === 409 && data.duplicates) {
         setDuplicates(data.duplicates);
       } else {
-        setResult(res.ok ? { ok: true, message: data.message } : { ok: false, message: data.error });
+        setResult(res.ok ? { ok: true, message: data.message, devVerifyUrl: data.devVerifyUrl } : { ok: false, message: data.error });
         setDuplicates([]);
       }
     } catch {
-      setResult({ ok: false, message: "Network error — please try again." });
+      setResult({ ok: false, message: "Network error. Please try again." });
     } finally {
       setBusy(false);
     }
   }
 
-  if (result?.ok) return <Notice kind="success">{result.message}</Notice>;
+  if (result?.ok)
+    return (
+      <Notice kind="success">
+        {result.message}
+        {result.devVerifyUrl && (
+          <p className="mt-2">
+            <span className="font-medium">Local dev shortcut</span> (email delivery unavailable):{" "}
+            <a href={result.devVerifyUrl} className="underline">
+              open your verification link
+            </a>
+          </p>
+        )}
+      </Notice>
+    );
   return (
     <form
       onSubmit={(e) => {
@@ -241,7 +267,7 @@ function AddCompanyForm({ onBack, onClaim }: { onBack: () => void; onClaim: (d: 
         <Field label="Contact name" required hint="Internal contact for this listing.">
           <TextInput value={form.contactName} onChange={set("contactName")} required maxLength={120} />
         </Field>
-        <Field label="Contact email" required hint="Private — verification only.">
+        <Field label="Contact email" required hint="Private. Used for verification only.">
           <TextInput type="email" value={form.realEmail} onChange={set("realEmail")} required />
         </Field>
       </div>
@@ -260,7 +286,7 @@ function AddCompanyForm({ onBack, onClaim }: { onBack: () => void; onClaim: (d: 
             ))}
           </ul>
           <button type="button" disabled={busy} className="rounded bg-purple-700 px-3 py-1.5 text-white text-sm" onClick={() => submit(true)}>
-            None of these — create a new listing
+            None of these. Create a new listing
           </button>
         </Notice>
       )}

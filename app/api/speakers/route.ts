@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { jsonError, zodMessage } from "@/lib/api";
+import { isLocalhost, jsonError, zodMessage } from "@/lib/api";
 import { fuzzySearch, LIKELY_DUPLICATE_SCORE } from "@/lib/fuzzy";
 import { checkAndLogSubmission } from "@/lib/ratelimit";
 import { toJson } from "@/lib/serialize";
 import { speakerSchema } from "@/lib/validation";
 import { issueVerification } from "@/lib/verification";
 
-// POST /api/speakers — "Add yourself" as a speaker (spec §2 option 2).
+// POST /api/speakers - "Add yourself" as a speaker (spec §2 option 2).
 // Pass { confirmNew: true } to override the likely-duplicate check after the
 // user has seen the "Did you mean:" prompt.
 export async function POST(req: Request) {
@@ -62,10 +62,12 @@ export async function POST(req: Request) {
     },
   });
 
-  await issueVerification("speaker", speaker.id, s.realEmail);
+  const { link, delivered } = await issueVerification("speaker", speaker.id, s.realEmail);
 
   return NextResponse.json({
     ok: true,
-    message: "Check your email for a confirmation link — your listing goes live once verified.",
+    message:
+      "Check your email (including spam) for a confirmation link. If you signed up with your company email, your listing goes live right after verifying; otherwise a moderator gives it a quick identity check first.",
+    ...(isLocalhost() && !delivered ? { devVerifyUrl: link } : {}),
   });
 }

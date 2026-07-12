@@ -90,7 +90,7 @@ export default function MyAnswersPage({ params }: { params: Promise<{ token: str
       const data = await res.json();
       setResult(res.ok ? { ok: true, message: data.message } : { ok: false, message: data.error ?? "Something went wrong." });
     } catch {
-      setResult({ ok: false, message: "Network error — please try again." });
+      setResult({ ok: false, message: "Network error. Please try again." });
     } finally {
       setBusy(false);
     }
@@ -113,7 +113,7 @@ export default function MyAnswersPage({ params }: { params: Promise<{ token: str
         </Link>
         <h1 className="text-2xl font-bold mt-2">My answers</h1>
         <p className="text-sm text-stone-600 mt-1">
-          Private to you — other attendees never see these. Save changes and your matches recompute immediately.
+          Private to you; other attendees never see these. Save changes and your matches recompute immediately.
         </p>
       </div>
 
@@ -122,7 +122,7 @@ export default function MyAnswersPage({ params }: { params: Promise<{ token: str
           <TextInput value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />
         </Field>
 
-        <Field label="LinkedIn URL" required hint="Public — this is how matches reach you.">
+        <Field label="LinkedIn URL" required hint="Public. This is how matches reach you.">
           <TextInput value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} required />
         </Field>
 

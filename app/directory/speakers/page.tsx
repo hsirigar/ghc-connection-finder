@@ -15,7 +15,7 @@ export default async function SpeakersDirectory() {
       href: `/directory/speakers/${s.id}`,
       title: s.name,
       subtitle: [s.title, s.company].filter(Boolean).join(" · "),
-      body: s.sessions.map((x) => `${x.sessionTitle}${x.sessionTime ? ` (${x.sessionTime})` : ""} — ${x.sessionAbstract}`).join(" • "),
+      body: s.sessions.map((x) => `${x.sessionTitle}${x.sessionTime ? ` (${x.sessionTime})` : ""}: ${x.sessionAbstract}`).join(" • "),
       tags: [...new Set(s.sessions.flatMap((x) => x.topics))],
       links: s.linkedinUrl ? [{ label: "LinkedIn", href: s.linkedinUrl }] : [],
       badge: s.sessions.length > 0 ? `${s.sessions.length} session${s.sessions.length > 1 ? "s" : ""}` : undefined,

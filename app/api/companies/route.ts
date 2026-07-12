@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { jsonError, zodMessage } from "@/lib/api";
+import { isLocalhost, jsonError, zodMessage } from "@/lib/api";
 import { fuzzySearch, LIKELY_DUPLICATE_SCORE } from "@/lib/fuzzy";
 import { checkAndLogSubmission } from "@/lib/ratelimit";
 import { toJson } from "@/lib/serialize";
 import { companySchema } from "@/lib/validation";
 import { issueVerification } from "@/lib/verification";
 
-// POST /api/companies — "Add your company" (spec §2 option 3), with the same
+// POST /api/companies - "Add your company" (spec §2 option 3), with the same
 // likely-duplicate guard as speakers.
 export async function POST(req: Request) {
   let body: Record<string, unknown>;
@@ -51,10 +51,11 @@ export async function POST(req: Request) {
     },
   });
 
-  await issueVerification("company", company.id, c.realEmail);
+  const { link, delivered } = await issueVerification("company", company.id, c.realEmail);
 
   return NextResponse.json({
     ok: true,
-    message: "Check your email for a confirmation link — your listing goes live once verified.",
+    message: "Check your email (including spam) for a confirmation link. Your listing goes live once verified.",
+    ...(isLocalhost() && !delivered ? { devVerifyUrl: link } : {}),
   });
 }

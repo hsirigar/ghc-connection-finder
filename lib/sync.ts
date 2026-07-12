@@ -6,23 +6,23 @@ import { fromJson, toJson } from "./serialize";
 // Weekly GHC data sync (spec §8). The official catalog at ghc.anitab.org is a
 // RainFocus widget; its public search API (the same one every visitor's
 // browser calls) exposes three content types, all of which we pull:
-//   - session   (full session details incl. abstract — publishes gradually)
+//   - session   (full session details incl. abstract - publishes gradually)
 //   - speaker   (the complete accepted-speaker list, published early: ~779 for
 //                GHC 26, each with their session titles even before the
 //                session itself is published)
 //   - exhibitor (companies at the expo: ~80 for GHC 26)
-// The profile/widget IDs below were extracted from the public catalog page —
+// The profile/widget IDs below were extracted from the public catalog page -
 // client-side values shipped to every visitor, not secrets, but they may
 // rotate; override via env if the sync starts erroring.
 //
-// If AnitaB moves platforms, only the fetch functions need replacing — the
+// If AnitaB moves platforms, only the fetch functions need replacing - the
 // merge/dedupe logic is source-agnostic (stable external IDs, name fallback).
 
 const RF_URL = "https://events.rainfocus.com/api/search";
 const RF_PROFILE = () => process.env.GHC_RF_PROFILE_ID || "Xh5jjihi5L8EwEEjIplZkG9RmEmsmPEk";
 const RF_WIDGET = () => process.env.GHC_RF_WIDGET_ID || "nZeaLE1j83n6gXiMHiTabDVB3jCLgG0P";
 // The widget is already scoped to one event, but items are dropped unless
-// their eventId matches this too — belt-and-braces against ever mixing in a
+// their eventId matches this too - belt-and-braces against ever mixing in a
 // previous year's data. GHC 26's eventId is "176350022475100ghc26".
 const RF_EVENT_MATCH = () => process.env.GHC_RF_EVENT_MATCH || "ghc26";
 
@@ -235,9 +235,14 @@ export async function runGhcSync(): Promise<SyncResult> {
   // stub sessions now; step 2 enriches them (abstract, times) via the same
   // stable externalId once published.
   for (const p of speakers) {
+    // Speakers with no session information are skipped entirely: their topic
+    // is unknown, so they can't be matched or meaningfully browsed. If they
+    // want in, they self-add with a mandatory session.
+    const sessionRefs = (p.session ?? []).filter((r) => r.sessionID && r.title);
+    if (sessionRefs.length === 0) continue;
     const dbId = await upsertSpeaker(p, counters);
     if (!dbId) continue;
-    for (const ref of p.session ?? []) {
+    for (const ref of sessionRefs) {
       if (!ref.sessionID || !ref.title) continue;
       const externalId = `rf-${ref.sessionID}`;
       const existing = await prisma.session.findUnique({ where: { externalId } });
