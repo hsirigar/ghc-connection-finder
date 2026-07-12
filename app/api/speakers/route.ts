@@ -67,7 +67,7 @@ export async function POST(req: Request) {
   return NextResponse.json({
     ok: true,
     message:
-      "Check your email (including spam) for a confirmation link. If you signed up with your company email, your listing goes live right after verifying; otherwise a moderator gives it a quick identity check first.",
+      "Check your email (including spam) for a confirmation link. After you verify, a moderator does a quick identity check (usually within a day) and your listing goes live.",
     ...(isLocalhost() && !delivered ? { devVerifyUrl: link } : {}),
   });
 }

@@ -48,9 +48,17 @@ export async function POST(req: Request) {
     if (action === "unflag") await t.update({ where: { id: entityId }, data: { flagged: false } });
     if (action === "verify") await t.update({ where: { id: entityId }, data: { emailVerified: true } });
     // Identity approval is a speaker concept (see prisma schema comment).
+    // Approving also releases any claim-edited LinkedIn held in pending.
     if (action === "approve") {
       if (entityType !== "speaker") return jsonError(400, "approve applies to speakers");
-      await prisma.speaker.update({ where: { id: entityId }, data: { approved: true } });
+      const sp = await prisma.speaker.findUniqueOrThrow({ where: { id: entityId } });
+      await prisma.speaker.update({
+        where: { id: entityId },
+        data: {
+          approved: true,
+          ...(sp.pendingLinkedin ? { linkedinUrl: sp.pendingLinkedin, pendingLinkedin: null } : {}),
+        },
+      });
     }
     if (action === "delete") await t.delete({ where: { id: entityId } });
   } catch {

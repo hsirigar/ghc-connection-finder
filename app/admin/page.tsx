@@ -84,8 +84,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <section className="rounded-xl border border-amber-300 bg-amber-50 p-4">
           <h2 className="font-semibold text-sm mb-2">Speaker identity review needed ({needsReview.length})</h2>
           <p className="text-xs text-stone-600 mb-2">
-            Email verified, but the address domain doesn&apos;t match their stated company. Check their LinkedIn
-            against the listing, then approve or delete.
+            Email verified; awaiting your identity check. Open their LinkedIn, compare it with the listing (name,
+            company, session), then approve or delete. Approving also publishes any LinkedIn a claim added.
           </p>
           <AdminTable
             title=""
@@ -93,7 +93,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               id: s.id,
               entityType: "speaker" as const,
               name: s.name,
-              detail: [s.company, s.source].filter(Boolean).join(" · "),
+              detail: [s.company, s.source, s.pendingLinkedin ? "claim adds LinkedIn ->" : null].filter(Boolean).join(" · "),
+              link: s.pendingLinkedin || s.linkedinUrl || undefined,
               verified: s.emailVerified,
               flagged: s.flagged,
               needsApproval: true,
@@ -181,7 +182,7 @@ function AdminTable({
   adminToken,
 }: {
   title: string;
-  rows: { id: string; entityType: "attendee" | "speaker" | "company"; name: string; detail: string; verified: boolean; flagged: boolean; needsApproval?: boolean }[];
+  rows: { id: string; entityType: "attendee" | "speaker" | "company"; name: string; detail: string; link?: string; verified: boolean; flagged: boolean; needsApproval?: boolean }[];
   adminToken: string;
 }) {
   return (
@@ -196,7 +197,17 @@ function AdminTable({
               {rows.map((r) => (
                 <tr key={r.id} className="border-b border-stone-100 last:border-0">
                   <td className="px-3 py-2 font-medium">{r.name}</td>
-                  <td className="px-3 py-2 text-stone-500 text-xs">{r.detail}</td>
+                  <td className="px-3 py-2 text-stone-500 text-xs">
+                    {r.detail}
+                    {r.link && (
+                      <>
+                        {" "}
+                        <a href={r.link} target="_blank" rel="noopener noreferrer" className="text-purple-800 underline">
+                          check LinkedIn ↗
+                        </a>
+                      </>
+                    )}
+                  </td>
                   <td className="px-3 py-2 text-xs">
                     {r.flagged ? (
                       <span className="text-red-700 bg-red-50 border border-red-200 rounded-full px-2 py-0.5">flagged</span>

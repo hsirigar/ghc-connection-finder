@@ -49,6 +49,9 @@ export default function RootLayout({
             <Link href="/about" className="text-sm text-stone-700 hover:text-purple-800">
               About
             </Link>
+            <Link href="/login" className="text-sm text-stone-700 hover:text-purple-800 ml-auto">
+              Log in
+            </Link>
           </nav>
         </header>
         <main className="mx-auto w-full max-w-5xl px-4 py-8 flex-1">{children}</main>

@@ -29,9 +29,11 @@ export async function checkAndLogSubmission(
   const emailHash = sha256(email);
   const since = new Date(Date.now() - WINDOW_MS);
 
+  // Login attempts live in the same table under kind "login" with their own
+  // caps (see /api/auth/login); they must not consume submission quota.
   const [ipCount, emailCount] = await Promise.all([
-    prisma.submissionLog.count({ where: { ipHash, createdAt: { gte: since } } }),
-    prisma.submissionLog.count({ where: { emailHash, createdAt: { gte: since } } }),
+    prisma.submissionLog.count({ where: { ipHash, kind: { not: "login" }, createdAt: { gte: since } } }),
+    prisma.submissionLog.count({ where: { emailHash, kind: { not: "login" }, createdAt: { gte: since } } }),
   ]);
 
   if (ipCount >= MAX_PER_IP) return { allowed: false, reason: "Too many submissions from this network. Try again later." };

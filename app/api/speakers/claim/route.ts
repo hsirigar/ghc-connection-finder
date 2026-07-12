@@ -58,7 +58,7 @@ export async function POST(req: Request) {
   return NextResponse.json({
     ok: true,
     message:
-      "Check your email (including spam) for a confirmation link to finish claiming this listing. Claims from non-company email addresses get a quick moderator identity check.",
+      "Check your email (including spam) for a confirmation link. After you verify, a moderator reviews the claim (usually within a day) before any changes appear on the listing.",
     ...(isLocalhost() && !delivered ? { devVerifyUrl: link } : {}),
   });
 }

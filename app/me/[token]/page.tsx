@@ -173,6 +173,57 @@ export default function MyAnswersPage({ params }: { params: Promise<{ token: str
         {result && <Notice kind={result.ok ? "success" : "error"}>{result.message}</Notice>}
         <SubmitButton busy={busy}>Save & refresh my matches</SubmitButton>
       </form>
+
+      <PasswordSection token={token} />
+    </div>
+  );
+}
+
+// Set or change the login password. Possession of the access token (this
+// page) is the identity proof, so no old password is needed.
+function PasswordSection({ token }: { token: string }) {
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setMsg(null);
+    const res = await fetch("/api/auth/set-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, password }),
+    });
+    const d = await res.json();
+    setBusy(false);
+    setMsg(res.ok ? { ok: true, text: d.message } : { ok: false, text: d.error });
+    if (res.ok) setPassword("");
+  }
+
+  return (
+    <div className="border-t border-stone-200 pt-6 space-y-4">
+      <div>
+        <h2 className="text-lg font-semibold">Account password</h2>
+        <p className="text-sm text-stone-600">
+          Lets you log in anytime at the Log in page with your email, no link needed. Setting a new one replaces the
+          old.
+        </p>
+      </div>
+      <form onSubmit={submit} className="space-y-4">
+        <Field label="New password" required hint="At least 8 characters.">
+          <TextInput
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            minLength={8}
+            required
+            autoComplete="new-password"
+          />
+        </Field>
+        {msg && <Notice kind={msg.ok ? "success" : "error"}>{msg.text}</Notice>}
+        <SubmitButton busy={busy}>Save password</SubmitButton>
+      </form>
     </div>
   );
 }

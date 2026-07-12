@@ -130,15 +130,14 @@ function ClaimForm({ target, onBack }: { target: SearchResult | Dupe; onBack: ()
   return (
     <form onSubmit={submit} className="space-y-5">
       <Notice kind="info">
-        Claiming listing for <strong>{target.name}</strong>. We&apos;ll email you a confirmation link to prove it&apos;s you.
-        Using your company email address speeds up the identity check.
+        Claiming listing for <strong>{target.name}</strong>. We&apos;ll email you a confirmation link, and a moderator then reviews every claim before changes go live.
       </Notice>
       <Notice kind="error">
         <strong>Impersonation warning:</strong> claiming a listing that isn&apos;t yours is prohibited. Claims are
         reviewed, and impersonating another person leads to immediate removal, a ban from this service, and a report to
         the event organizers.
       </Notice>
-      <Field label="Your email" required hint="Private: used for verification only, never shown publicly. Company email = faster approval.">
+      <Field label="Your email" required hint="Private: used for verification only, never shown publicly.">
         <TextInput type="email" value={realEmail} onChange={(e) => setRealEmail(e.target.value)} required />
       </Field>
       <Field label="Your LinkedIn URL" hint="Public. Add it if your imported listing doesn't have one.">
@@ -298,9 +297,9 @@ function AddSpeakerForm({ onBack, onClaim }: { onBack: () => void; onClaim: (d: 
         </Notice>
       )}
       <Notice kind="error">
-        <strong>Impersonation warning:</strong> adding yourself as someone you are not is prohibited. New speaker
-        listings are identity-checked (automatic for company email addresses, manual review otherwise), and
-        impersonation leads to removal, a ban, and a report to the event organizers.
+        <strong>Impersonation warning:</strong> adding yourself as someone you are not is prohibited. Every new speaker
+        listing is identity-checked by a moderator before going live, and impersonation leads to removal, a ban,
+        and a report to the event organizers.
       </Notice>
       {result && !result.ok && <Notice kind="error">{result.message}</Notice>}
       <div className="flex gap-3">

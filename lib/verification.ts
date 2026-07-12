@@ -1,6 +1,5 @@
 import { prisma } from "./db";
 import { deletionEmail, sendEmail, verificationEmail } from "./email";
-import { emailMatchesCompany } from "./identity";
 import { track } from "./track";
 
 // Email-verification + deletion-confirmation flows (spec §6, §7). No accounts
@@ -77,20 +76,19 @@ export async function consumeToken(token: string): Promise<ConsumeResult> {
     const a = await prisma.attendee.update({ where: { id: t.entityId }, data: { emailVerified: true, ...extra } }).catch(() => null);
     accessToken = a?.accessToken ?? null;
   } else if (entityType === "speaker") {
-    const s = await prisma.speaker.update({ where: { id: t.entityId }, data: { emailVerified: true, ...extra } }).catch(() => null);
+    // Manual moderation for every speaker identity: email verification only
+    // proves inbox ownership. A claim's LinkedIn edit is parked in
+    // pendingLinkedin so the public listing never changes before the
+    // moderator checks it (approval applies it, see admin actions).
+    const { linkedinUrl: claimedLinkedin, ...rest } = extra;
+    const s = await prisma.speaker
+      .update({
+        where: { id: t.entityId },
+        data: { emailVerified: true, ...rest, ...(claimedLinkedin ? { pendingLinkedin: claimedLinkedin } : {}) },
+      })
+      .catch(() => null);
     accessToken = s?.accessToken ?? null;
-    if (s) {
-      // Identity approval: company-domain email auto-approves; anything else
-      // waits for the admin (visible in the review queue). Applies to
-      // self-added listings; claims on catalog listings are also checked so
-      // suspicious claims surface for review.
-      const auto = emailMatchesCompany(t.email, s.company);
-      if (auto && !s.approved) {
-        await prisma.speaker.update({ where: { id: s.id }, data: { approved: true } });
-      } else if (!auto && !s.approved) {
-        track("speaker_needs_review", { speakerId: s.id, source: s.source });
-      }
-    }
+    if (s && !s.approved) track("speaker_needs_review", { speakerId: s.id, source: s.source });
   } else {
     const c = await prisma.company.update({ where: { id: t.entityId }, data: { emailVerified: true, ...extra } }).catch(() => null);
     accessToken = c?.accessToken ?? null;
