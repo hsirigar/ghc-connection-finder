@@ -149,9 +149,12 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
           <strong> Bookmark this page</strong>. This link is your private key, and matches refresh as new speakers,
           sessions, companies, and attendees join.
         </p>
-        <div className="mt-3">
+        <div className="mt-3 flex flex-wrap gap-2">
           <Link href={`/plan/${token}`} className="inline-block rounded-lg bg-purple-700 px-4 py-2 text-sm font-medium text-white hover:bg-purple-800">
             Open my GHC plan →
+          </Link>
+          <Link href={`/me/${token}/card`} className="inline-block rounded-lg border border-purple-300 bg-white px-4 py-2 text-sm font-medium text-purple-800 hover:border-purple-500">
+            My QR intro card
           </Link>
         </div>
       </div>

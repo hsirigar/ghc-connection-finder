@@ -40,8 +40,30 @@ model Attendee {
   flagged       Boolean  @default(false)
   createdAt     DateTime @default(now()) @map("created_at")
 
+  // QR intro card: short public slug (kept separate from id so the card URL
+  // stays shareable even if directory visibility is off), profile photo, and
+  // the user-curated list of links/documents as JSON.
+  cardSlug    String  @unique @default(cuid()) @map("card_slug")
+  photoFileId String? @map("photo_file_id")
+  cardItems   String  @default("[]") @map("card_items")
+
   matchResults MatchResult[]
   planItems    PlanItem[]
+  files        StoredFile[]
+}
+
+// User uploads (profile photo, resume PDFs) stored in Postgres. At this
+// scale (hundreds of users, 3 MB cap each) DB storage beats adding an object
+// storage account; revisit if usage outgrows the Neon free tier.
+model StoredFile {
+  id         String   @id @default(cuid())
+  attendeeId String   @map("attendee_id")
+  name       String
+  mimeType   String   @map("mime_type")
+  bytes      Bytes
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  attendee Attendee @relation(fields: [attendeeId], references: [id], onDelete: Cascade)
 }
 
 model Speaker {

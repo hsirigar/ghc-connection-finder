@@ -17,7 +17,18 @@ export async function GET(req: Request) {
   const me = await attendeeFromToken(req);
   if (!me) return jsonError(401, "Invalid or missing token");
   const items = await prisma.planItem.findMany({ where: { attendeeId: me.id }, orderBy: { createdAt: "asc" } });
-  return NextResponse.json({ items });
+
+  // Enrich session items with their current schedule (times firm up as the
+  // event approaches, so this must come live from the catalog, not the
+  // snapshot taken when the item was added).
+  const sessionIds = items.filter((i) => i.entityType === "session" && i.entityId).map((i) => i.entityId!);
+  const sessions = await prisma.session.findMany({ where: { id: { in: sessionIds } } });
+  const byId = new Map(sessions.map((s) => [s.id, s]));
+  const enriched = items.map((i) => {
+    const s = i.entityType === "session" && i.entityId ? byId.get(i.entityId) : undefined;
+    return { ...i, sessionTime: s?.sessionTime ?? null, sessionLocation: s?.sessionLocation ?? null };
+  });
+  return NextResponse.json({ items: enriched });
 }
 
 const addSchema = z.object({

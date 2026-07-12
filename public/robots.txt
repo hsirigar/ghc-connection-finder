@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /matches/
+Disallow: /me/
+Disallow: /plan/
+Disallow: /c/
+Disallow: /verify/
+Disallow: /admin
+Disallow: /api/

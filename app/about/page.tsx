@@ -41,6 +41,19 @@ export default function AboutPage() {
       </section>
 
       <section className="space-y-2">
+        <h2 className="text-lg font-semibold text-stone-900">Rules of use</h2>
+        <ul className="list-disc pl-5 space-y-1">
+          <li>
+            <strong>No impersonation.</strong> Claiming or creating a listing as someone you are not leads to
+            immediate removal, a ban, and a report to the event organizers.
+          </li>
+          <li>No scraping or bulk-harvesting of attendee contact information.</li>
+          <li>Use contact details shared here for event networking only, not for marketing lists.</li>
+          <li>Listings are moderated; anything misleading or abusive is removed.</li>
+        </ul>
+      </section>
+
+      <section className="space-y-2">
         <h2 className="text-lg font-semibold text-stone-900">Where the data comes from</h2>
         <p>
           Speaker and session listings are imported weekly from the public GHC session catalog and merged with

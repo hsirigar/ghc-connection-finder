@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
+import { PwaRegister } from "@/components/PwaRegister";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -17,6 +18,11 @@ export const metadata: Metadata = {
   title: "GHC Connection Finder",
   description:
     "Find the speakers, sessions, companies, and people worth your time at the Grace Hopper Celebration. Independent community project, not affiliated with AnitaB.org.",
+  manifest: "/manifest.webmanifest",
+};
+
+export const viewport = {
+  themeColor: "#7e22ce",
 };
 
 export default function RootLayout({
@@ -27,6 +33,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-screen flex flex-col">
+        <PwaRegister />
         <header className="border-b border-stone-200 bg-white">
           <nav className="mx-auto max-w-5xl px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2">
             <Link href="/" className="font-semibold text-lg text-purple-800">

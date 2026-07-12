@@ -19,7 +19,37 @@ type PlanItem = {
   status: "planned" | "done";
   talkingPoints: string;
   notes: string;
+  sessionTime?: string | null;
+  sessionLocation?: string | null;
 };
+
+// Session times look like "Tuesday 2026-10-27 04:00 PM" (venue-local).
+function parseTime(t: string | null | undefined): Date | null {
+  if (!t) return null;
+  const m = t.match(/(\d{4})-(\d{2})-(\d{2})\s+(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+  if (!m) return null;
+  const [, y, mo, d, hh, mm, ap] = m;
+  let hour = Number(hh) % 12;
+  if (ap.toUpperCase() === "PM") hour += 12;
+  return new Date(Number(y), Number(mo) - 1, Number(d), hour, Number(mm));
+}
+
+const SESSION_LENGTH_MS = 75 * 60 * 1000;
+
+/** "Now / next" schedule: planned sessions with known times, soonest first. */
+function buildSchedule(items: PlanItem[], now: Date) {
+  const timed = items
+    .filter((i) => i.entityType === "session" && i.status !== "done")
+    .map((i) => ({ item: i, start: parseTime(i.sessionTime) }))
+    .filter((x): x is { item: PlanItem; start: Date } => x.start !== null)
+    .filter((x) => x.start.getTime() + SESSION_LENGTH_MS > now.getTime())
+    .sort((a, b) => a.start.getTime() - b.start.getTime());
+  return timed.map((x) => ({
+    ...x,
+    live: now >= x.start && now.getTime() < x.start.getTime() + SESSION_LENGTH_MS,
+    soon: x.start > now && x.start.getTime() - now.getTime() < 2 * 60 * 60 * 1000,
+  }));
+}
 
 const SECTIONS: { type: PlanItem["entityType"]; title: string; doneLabel: string; blurb: string }[] = [
   { type: "session", title: "Sessions to attend", doneLabel: "attended", blurb: "Export these to your calendar so you never double-book." },
@@ -83,6 +113,7 @@ export default function PlanPage({ params }: { params: Promise<{ token: string }
 
   const sessionCount = items.filter((i) => i.entityType === "session").length;
   const doneCount = items.filter((i) => i.status === "done").length;
+  const schedule = buildSchedule(items, new Date());
 
   return (
     <div className="space-y-8">
@@ -105,6 +136,9 @@ export default function PlanPage({ params }: { params: Promise<{ token: string }
               Export sessions to calendar (.ics)
             </a>
           )}
+          <Link href={`/me/${token}/card`} className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-purple-800 hover:border-purple-400">
+            My QR intro card
+          </Link>
           <Link href={`/matches/${token}`} className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-purple-800 hover:border-purple-400">
             Back to matches
           </Link>
@@ -115,6 +149,33 @@ export default function PlanPage({ params }: { params: Promise<{ token: string }
         <Notice kind="info">
           Your plan is empty. Head to your match page and hit &quot;Add to my plan&quot; on anything worth your time.
         </Notice>
+      )}
+
+      {schedule.length > 0 && (
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-lg font-semibold">Now / next</h2>
+            <p className="text-sm text-stone-500">Your upcoming planned sessions, soonest first. Live during the event.</p>
+          </div>
+          <div className="space-y-2">
+            {schedule.slice(0, 5).map(({ item, start, live, soon }) => (
+              <div
+                key={item.id}
+                className={`flex items-center gap-3 rounded-lg border px-4 py-3 ${live ? "border-green-400 bg-green-50" : soon ? "border-amber-300 bg-amber-50" : "border-stone-200 bg-white"}`}
+              >
+                {live && <span className="shrink-0 rounded-full bg-green-600 px-2 py-0.5 text-xs font-semibold text-white">NOW</span>}
+                {soon && !live && <span className="shrink-0 rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold text-white">NEXT</span>}
+                <div className="min-w-0">
+                  <p className="text-sm font-medium truncate">{item.title}</p>
+                  <p className="text-xs text-stone-500">
+                    {start.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                    {item.sessionLocation ? ` · ${item.sessionLocation}` : ""}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {SECTIONS.map((sec) => {
