@@ -5,8 +5,9 @@ import { FilterableDirectory, type DirectoryCard } from "@/components/Filterable
 
 export const dynamic = "force-dynamic";
 
-// Attendee directory respects contact_visible (spec §11): only attendees who
-// opted in are listed, and only their public shape is sent to the browser.
+// Attendee directory: only opted-in (contact_visible) verified attendees, and
+// only their public identity — questionnaire answers are private to each
+// attendee and never listed here.
 export default async function AttendeesDirectory() {
   const attendees = await prisma.attendee.findMany({ where: visibleAttendeeWhere, orderBy: { name: "asc" } });
 
@@ -16,12 +17,19 @@ export default async function AttendeesDirectory() {
       id: a.id,
       href: `/directory/attendees/${a.id}`,
       title: a.name,
-      subtitle: [a.roleType.replace(/_/g, " "), a.careerStage].filter(Boolean).join(" · "),
-      body: a.freeTextGoal,
-      tags: [...new Set([...a.topicsOfInterest, ...a.goals.map((g) => g.replace(/_/g, " "))])],
+      subtitle: a.roleType.replace(/_/g, " "),
+      tags: [],
       links: [{ label: "LinkedIn", href: a.linkedinUrl }],
     };
   });
 
-  return <FilterableDirectory cards={cards} searchPlaceholder="Search attendees by name, goals, topics…" />;
+  return (
+    <div className="space-y-4">
+      <p className="text-xs text-stone-500">
+        Only attendees who opted into visibility are listed. Questionnaire answers are private — matching uses them,
+        people never see them.
+      </p>
+      <FilterableDirectory cards={cards} searchPlaceholder="Search attendees by name or role…" />
+    </div>
+  );
 }

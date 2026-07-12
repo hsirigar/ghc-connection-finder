@@ -92,7 +92,7 @@ export async function computeMatchesForAttendee(attendeeId: string): Promise<voi
   const threshold = matchThresholdPercent();
 
   // --- Candidate pools with hard filters applied in the query (spec §4/§5) ---
-  const [speakers, companies, people] = await Promise.all([
+  const [speakers, allCompanies, people] = await Promise.all([
     prisma.speaker.findMany({ where: visibleSpeakerWhere, include: { sessions: true } }),
     me.roleType === "student" || me.roleType === "career_switcher"
       ? prisma.company.findMany({ where: visibleCompanyWhere })
@@ -104,6 +104,14 @@ export async function computeMatchesForAttendee(attendeeId: string): Promise<voi
         })
       : Promise.resolve([]),
   ]);
+
+  // Only companies with confirmed recruiting data are matchable. Scraped
+  // exhibitors are sponsors/exhibitors until someone lists actual roles —
+  // recommending "visit this booth for a job" without knowing they're hiring
+  // would be a false promise. They stay browsable in the directory.
+  const companies = allCompanies.filter(
+    (c) => fromJson(c.rolesHiring).length > 0 || fromJson(c.seniorityLevels).length > 0
+  );
 
   const scored = <T>(items: T[], vecOf: (t: T) => Float32Array | null) =>
     items

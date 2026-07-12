@@ -55,31 +55,36 @@ export const sessionTypes = ["talk", "workshop", "panel"] as const;
 export const rolesSeekingOptions = ["internship", "new_grad", "other"] as const;
 export const seniorityOptions = ["intern", "new_grad", "1-3_yrs", "senior", "other"] as const;
 
-export const attendeeSchema = z
-  .object({
-    name: freeText(120).pipe(z.string().min(1, "Name is required")),
-    realEmail: email,
-    linkedinUrl,
-    contactVisible: z.boolean().default(false),
-    roleType: z.enum(roleTypes),
-    careerStage: freeText(120).optional(),
-    topicsOfInterest: tagArray.default([]),
-    goals: z.array(z.enum(goalOptions)).max(6).default([]),
-    freeTextGoal: freeText(2000).default(""),
-    // Student / career-switcher branch (spec §3)
-    rolesSeeking: z.array(z.enum(rolesSeekingOptions)).max(3).optional(),
-    skillsToHighlight: tagArray.optional(),
-    targetSeniority: freeText(120).optional(),
-    freeTextExtra: freeText(2000).optional(),
-  })
-  .transform((a) => {
-    // Branch fields only apply to students/career-switchers; drop them
-    // silently for other role types rather than erroring.
-    if (a.roleType !== "student" && a.roleType !== "career_switcher") {
-      return { ...a, rolesSeeking: undefined, skillsToHighlight: undefined, targetSeniority: undefined, freeTextExtra: undefined };
-    }
-    return a;
-  });
+const attendeeEditableFields = {
+  name: freeText(120).pipe(z.string().min(1, "Name is required")),
+  linkedinUrl,
+  contactVisible: z.boolean().default(false),
+  roleType: z.enum(roleTypes),
+  careerStage: freeText(120).optional(),
+  topicsOfInterest: tagArray.default([]),
+  goals: z.array(z.enum(goalOptions)).max(6).default([]),
+  freeTextGoal: freeText(2000).default(""),
+  // Student / career-switcher branch (spec §3)
+  rolesSeeking: z.array(z.enum(rolesSeekingOptions)).max(3).optional(),
+  skillsToHighlight: tagArray.optional(),
+  targetSeniority: freeText(120).optional(),
+  freeTextExtra: freeText(2000).optional(),
+};
+
+// Branch fields only apply to students/career-switchers; drop them silently
+// for other role types rather than erroring.
+function clearBranchFields<T extends { roleType: string; rolesSeeking?: unknown; skillsToHighlight?: unknown; targetSeniority?: unknown; freeTextExtra?: unknown }>(a: T): T {
+  if (a.roleType !== "student" && a.roleType !== "career_switcher") {
+    return { ...a, rolesSeeking: undefined, skillsToHighlight: undefined, targetSeniority: undefined, freeTextExtra: undefined };
+  }
+  return a;
+}
+
+export const attendeeSchema = z.object({ ...attendeeEditableFields, realEmail: email }).transform(clearBranchFields);
+
+// Answer edits after signup: everything except the email, which is the
+// verified identity anchor (changing it means a fresh signup).
+export const attendeeEditSchema = z.object(attendeeEditableFields).transform(clearBranchFields);
 
 export const speakerSchema = z.object({
   name: freeText(120).pipe(z.string().min(1, "Name is required")),

@@ -1,20 +1,44 @@
 import type { Attendee, Company, Session, Speaker } from "@prisma/client";
 import { fromJson } from "./serialize";
 
-// Explanation generation (spec §4 step 3, §9). Default is templated text
-// assembled from tag overlap — deterministic and $0, which the spec explicitly
-// blesses for the simpler explanation types. If GROQ_API_KEY is set, the top
-// candidates get their explanation rewritten by Groq's llama-3.1-8b-instant
-// (free tier: 14,400 req/day — far above this project's needs; a few thousand
-// generations/event stays $0). Chosen over OpenAI/Anthropic small models
-// because the free tier removes cost entirely and the task (2-sentence blurbs)
-// doesn't need a stronger model.
+// Explanation generation (spec §4 step 3, §9). Two tiers:
+//  1. Templated (default, $0): built from *specific* overlap between what the
+//     attendee wrote and the candidate's content — named topics, skills, and
+//     abstract keywords, never generic filler.
+//  2. GROQ_API_KEY set: the strongest matches get rewritten by Llama 3.3 70B
+//     on Groq's free tier (a big model reasons better about "why this fits";
+//     14,400 req/day free dwarfs this app's needs, so still $0).
 
 const norm = (t: string) => t.trim().toLowerCase();
 
 function overlap(a: string[], b: string[]): string[] {
   const setB = new Set(b.map(norm));
   return a.filter((t) => setB.has(norm(t)));
+}
+
+// Generic words that make an "overlap" meaningless; keyword extraction drops
+// them so explanations only cite words that carry signal.
+const NOISE = new Set(
+  "the and for with from this that your you our their they will have has are was were been being about into over under more most other some such only very just than then when where which while what who whom whose how why can could should would may might must shall grace hopper celebration ghc conference session sessions talk talks workshop panel attendee attendees speaker speakers company companies career careers work working looking learn learning technology tech women engineering software team teams role roles job jobs new grad intern internship student students professional experience experienced skills skill interest interests interested goal goals hoping year years time meet meeting people build building real world insights practical".split(
+    " "
+  )
+);
+
+function keywords(text: string): Set<string> {
+  return new Set(
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9+#. -]/g, " ")
+      .split(/[\s,.]+/)
+      .filter((w) => w.length > 3 && !NOISE.has(w))
+  );
+}
+
+/** Words the attendee actually wrote that also appear in the candidate's content. */
+function sharedKeywords(attendeeText: string, candidateText: string, max = 3): string[] {
+  const a = keywords(attendeeText);
+  const c = keywords(candidateText);
+  return [...a].filter((w) => c.has(w)).slice(0, max);
 }
 
 function listOut(items: string[], max = 3): string {
@@ -27,64 +51,81 @@ function attendeeTags(a: Attendee): string[] {
   return [...fromJson(a.topicsOfInterest), ...fromJson(a.skillsToHighlight ?? "[]")];
 }
 
+function attendeeFreeText(a: Attendee): string {
+  return [a.freeTextGoal, a.freeTextExtra ?? "", fromJson(a.topicsOfInterest).join(" "), fromJson(a.skillsToHighlight ?? "[]").join(" ")].join(" ");
+}
+
 export function sessionWhy(a: Attendee, s: Session): string {
-  const shared = overlap(fromJson(s.topics), attendeeTags(a));
-  if (shared.length > 0)
-    return `This ${s.sessionType} covers ${listOut(shared)}, which lines up directly with your stated interests.`;
-  if (s.track) return `Its "${s.track}" track content is close to what you said you want out of GHC.`;
-  return `The session abstract is a strong content match for what you said you're hoping to get out of GHC.`;
+  const sharedTags = overlap(fromJson(s.topics), attendeeTags(a));
+  const sharedWords = sharedKeywords(attendeeFreeText(a), `${s.sessionTitle} ${s.sessionAbstract}`);
+  const specifics = [...new Set([...sharedTags, ...sharedWords])].slice(0, 3);
+  if (specifics.length > 0)
+    return `Covers ${listOut(specifics)} — which you named in your questionnaire.`;
+  if (s.track) return `Sits in the ${s.track} track, the closest track to the interests you listed.`;
+  return `Content is close to your stated interests (${listOut(fromJson(a.topicsOfInterest), 2) || "your questionnaire answers"}).`;
 }
 
 export function speakerWhy(a: Attendee, sp: Speaker & { sessions: Session[] }): string {
   const allTopics = sp.sessions.flatMap((s) => fromJson(s.topics));
-  const shared = overlap(allTopics, attendeeTags(a));
-  const who = [sp.title, sp.company].filter(Boolean).join(" at ");
-  const intro = who ? `${sp.name} (${who})` : sp.name;
-  if (shared.length > 0) return `${intro} works on ${listOut(shared)} — squarely in your area of interest.`;
-  return `${intro}'s overall expertise profile is one of the closest to your goals in this year's lineup.`;
+  const sharedTags = overlap(allTopics, attendeeTags(a));
+  const sessionText = sp.sessions.map((s) => `${s.sessionTitle} ${s.sessionAbstract}`).join(" ");
+  const sharedWords = sharedKeywords(attendeeFreeText(a), `${sp.title ?? ""} ${sessionText}`);
+  const specifics = [...new Set([...sharedTags, ...sharedWords])].slice(0, 3);
+  const who = [sp.title, sp.company].filter(Boolean).join(", ");
+  const talk = sp.sessions[0]?.sessionTitle;
+  if (specifics.length > 0)
+    return `${who ? `${who}. ` : ""}Speaking on ${listOut(specifics)}${talk ? ` in "${talk}"` : ""} — directly in your stated area.`;
+  return `${who ? `${who}. ` : ""}${talk ? `Their session "${talk}" is` : "Their speaking profile is"} the nearest in the lineup to what you said you're targeting.`;
 }
 
 export function personWhy(a: Attendee, b: Attendee): { why: string; icebreaker: string } {
+  // Privacy rule: another attendee's questionnaire answers are never shown.
+  // The only thing an explanation may reference is what the two people SHARE
+  // (which the viewer, by definition, already knows about themselves).
   const sharedTopics = overlap(fromJson(b.topicsOfInterest), fromJson(a.topicsOfInterest));
   const sharedGoals = overlap(fromJson(b.goals), fromJson(a.goals));
   const whyParts: string[] = [];
-  if (sharedTopics.length > 0) whyParts.push(`you're both into ${listOut(sharedTopics)}`);
-  if (sharedGoals.length > 0) whyParts.push(`you're both here for ${listOut(sharedGoals.map((g) => g.replace("_", " ")))}`);
-  const why = whyParts.length > 0 ? `Worth meeting — ${whyParts.join(", and ")}.` : `Their stated goals for GHC read a lot like yours.`;
+  if (sharedTopics.length > 0) whyParts.push(`you share an interest in ${listOut(sharedTopics)}`);
+  if (sharedGoals.length > 0) whyParts.push(`you're both at GHC for ${listOut(sharedGoals.map((g) => g.replace("_", " ")), 2)}`);
+  const why = whyParts.length > 0 ? `${whyParts.join(", and ")}.` : `Your questionnaire answers overlap strongly with theirs.`;
   const icebreaker =
     sharedTopics.length > 0
-      ? `"I saw you're also interested in ${sharedTopics[0]} — what are you hoping to see on that at GHC this year?"`
-      : `"What's the one thing you're hoping to get out of GHC this year?"`;
-  return { why, icebreaker };
+      ? `"I'm also into ${sharedTopics[0]} — what are you hoping to find on that at GHC?"`
+      : `"What's the one thing you want to walk away from GHC with?"`;
+  return { why: why.charAt(0).toUpperCase() + why.slice(1), icebreaker };
 }
 
 /** Gap-analysis prep blurb (spec §4): what to highlight vs. what to brush up on. */
 export function companyPrep(a: Attendee, c: Company): { why: string; prepBlurb: string } {
   const skillsSought = fromJson(c.skillsSought);
-  const focusAreas = fromJson(c.focusAreas);
+  const rolesHiring = fromJson(c.rolesHiring);
   const mySkills = fromJson(a.skillsToHighlight ?? "[]");
-  const myTags = attendeeTags(a);
+  const myRoles = fromJson(a.rolesSeeking ?? "[]").map((r) => r.replace("_", " "));
 
   const have = overlap(skillsSought, mySkills);
-  const missing = skillsSought.filter((s) => !have.some((h) => norm(h) === norm(s)));
-  const sharedFocus = overlap(focusAreas, myTags);
+  const missing = skillsSought.filter((s) => !have.some((h) => norm(h) === norm(s))).slice(0, 2);
+  const sharedFocus = overlap(fromJson(c.focusAreas), attendeeTags(a));
 
-  const why =
-    sharedFocus.length > 0
-      ? `${c.name} works in ${listOut(sharedFocus)}, matching your interests${fromJson(c.rolesHiring).length ? `, and is hiring for ${listOut(fromJson(c.rolesHiring), 2)}` : ""}.`
-      : `${c.name}'s open roles are a strong fit for the profile you described.`;
+  const whyParts: string[] = [];
+  if (rolesHiring.length > 0) whyParts.push(`hiring ${listOut(rolesHiring, 2)}${myRoles.length ? ` — you're seeking ${listOut(myRoles, 2)}` : ""}`);
+  if (sharedFocus.length > 0) whyParts.push(`works in ${listOut(sharedFocus, 2)}, which you listed`);
+  const why = whyParts.length > 0 ? `${c.name}: ${whyParts.join("; ")}.` : `${c.name}'s listed roles align with your questionnaire.`;
 
   const prepParts: string[] = [];
-  if (have.length > 0) prepParts.push(`Lead with your ${listOut(have)} experience — they're explicitly looking for it.`);
-  if (missing.length > 0) prepParts.push(`Before the booth, skim the basics of ${listOut(missing, 2)} so you can speak to it.`);
-  if (c.prepNotes) prepParts.push(c.prepNotes);
-  if (prepParts.length === 0) prepParts.push(`Read their careers page and come with one specific question about the team's work.`);
+  if (have.length > 0) prepParts.push(`Open with your ${listOut(have)} — it's on their wanted list.`);
+  if (missing.length > 0) prepParts.push(`They also want ${listOut(missing)}; skim the basics beforehand so it doesn't stall the conversation.`);
+  if (c.prepNotes && !c.prepNotes.startsWith("GHC sponsor category")) prepParts.push(c.prepNotes);
+  if (prepParts.length === 0) prepParts.push(`Check their careers page and bring one specific question about the team's current work.`);
   return { why, prepBlurb: prepParts.join(" ") };
 }
 
 // ---------------------------------------------------------------------------
-// Optional LLM polish via Groq. Batched: one call rewrites several blurbs
-// (spec §4: keep API usage proportional to shortlist size).
+// Optional LLM rewrite via Groq. Batched: one call rewrites several blurbs
+// (spec §4: keep API usage proportional to shortlist size). Llama 3.3 70B —
+// the biggest free-tier model — because 2-sentence "why this fits" quality
+// tracks model reasoning ability, and at this volume it's $0 either way.
+
+const GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
 
 export async function polishWithLlm(
   items: { id: string; context: string; draft: string }[]
@@ -93,7 +134,7 @@ export async function polishWithLlm(
   const key = process.env.GROQ_API_KEY;
   if (!key || items.length === 0) return out;
 
-  const prompt = `You rewrite short "why this is a good match" blurbs for a Grace Hopper Celebration networking app. For each numbered item, rewrite the draft into 1-2 warm, specific sentences using only facts present in the context. Reply with the same numbering, one rewritten blurb per line, no extra commentary.\n\n${items
+  const prompt = `You write "why this is a good match" notes for a Grace Hopper Celebration prep tool. For each numbered item, rewrite the DRAFT into 1-2 concrete sentences for the attendee (address them as "you"). Rules: cite the specific shared topics/skills/roles found in CONTEXT; no filler like "great opportunity" or "don't miss"; never invent facts not in CONTEXT; keep each under 40 words. Reply with the same numbering, one note per line, nothing else.\n\n${items
     .map((it, i) => `${i + 1}. CONTEXT: ${it.context}\nDRAFT: ${it.draft}`)
     .join("\n\n")}`;
 
@@ -102,9 +143,9 @@ export async function polishWithLlm(
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "llama-3.1-8b-instant",
+        model: GROQ_MODEL,
         messages: [{ role: "user", content: prompt }],
-        temperature: 0.4,
+        temperature: 0.3,
         max_tokens: 120 * items.length,
       }),
     });

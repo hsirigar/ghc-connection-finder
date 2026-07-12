@@ -96,6 +96,8 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
   const personCards: MatchCardData[] = personMatches.flatMap((m) => {
     const p = personById.get(m.attendeeId);
     if (!p) return [];
+    // No tags: another attendee's questionnaire answers are private. The
+    // "why" only ever references interests the two of them share.
     return [{
       id: m.attendeeId,
       href: `/directory/attendees/${p.id}`,
@@ -104,7 +106,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
       subtitle: p.roleType.replace(/_/g, " "),
       why: m.why,
       icebreaker: m.icebreaker,
-      tags: p.topicsOfInterest,
+      tags: [],
       linkedin: p.linkedinUrl || undefined,
     }];
   });
@@ -168,13 +170,16 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
       {isStudentBranch && (
         <MatchSection
           title="Companies to visit"
-          blurb="Recruiting at GHC and compatible with the roles you're seeking — each with a prep note."
-          emptyText="No companies clear the bar yet. Most listings are thin until recruiters claim them — browse the full company directory meanwhile."
+          blurb="Only companies with confirmed open roles compatible with what you're seeking — each with a prep note."
+          emptyText="No companies with confirmed roles match yet. Exhibitors appear here once they list what they're hiring for — browse the full exhibitor directory meanwhile."
           cards={companyCards}
         />
       )}
 
       <div className="border-t border-stone-200 pt-6 flex flex-wrap items-center gap-4 text-sm">
+        <Link href={`/me/${token}`} className="text-purple-800 underline">
+          View / edit my answers
+        </Link>
         <Link href="/directory/speakers" className="text-purple-800 underline">
           Browse the full directory
         </Link>

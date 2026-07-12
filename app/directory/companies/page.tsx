@@ -27,5 +27,13 @@ export default async function CompaniesDirectory() {
     };
   });
 
-  return <FilterableDirectory cards={cards} searchPlaceholder="Search companies, roles, skills…" />;
+  return (
+    <div className="space-y-4">
+      <p className="text-xs text-stone-500">
+        Everyone exhibiting or sponsoring at GHC 26, from the official exhibitor list. Companies with confirmed open
+        roles show them here and become matchable; the rest are booth-visit candidates until they claim their listing.
+      </p>
+      <FilterableDirectory cards={cards} searchPlaceholder="Search companies, roles, skills…" />
+    </div>
+  );
 }
