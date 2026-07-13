@@ -12,6 +12,11 @@ export default function Home() {
           Answer a short questionnaire and get a personal shortlist of the speakers, sessions, recruiting companies,
           and fellow attendees most worth your limited time at the Grace Hopper Celebration.
         </p>
+        <p className="text-sm text-stone-500">
+          <Link href="/event" className="text-purple-800 underline">
+            Anaheim Convention Center · October 27–30, 2026 →
+          </Link>
+        </p>
       </section>
 
       <section className="grid gap-4 sm:grid-cols-3">

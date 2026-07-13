@@ -32,6 +32,9 @@ export function NavBar() {
       <Link href="/directory/speakers" className={linkCls}>
         Browse directory
       </Link>
+      <Link href="/event" className={linkCls}>
+        Event info
+      </Link>
 
       {mounted && token ? (
         <>
