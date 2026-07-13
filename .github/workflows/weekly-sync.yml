@@ -28,3 +28,6 @@ jobs:
         run: npm run sync
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # Match recomputation in the sync polishes top explanations with the
+          # LLM; without this the Monday run would revert them to templates.
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
