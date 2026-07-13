@@ -45,7 +45,7 @@ export default async function SpeakerDetail({ params }: { params: Promise<{ id: 
                 <div>
                   <p className="font-medium">{x.sessionTitle}</p>
                   <p className="text-xs text-stone-500">
-                    {[x.sessionType, x.track, x.sessionTime, x.sessionLocation].filter(Boolean).join(" · ")}
+                    {[x.sessionType, x.track, x.sessionTime ?? "time TBA", x.sessionLocation].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 <AddToPlan entityType="session" entityId={x.id} small />

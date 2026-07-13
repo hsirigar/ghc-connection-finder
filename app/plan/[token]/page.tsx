@@ -23,31 +23,34 @@ type PlanItem = {
   sessionLocation?: string | null;
 };
 
-// Session times look like "Tuesday 2026-10-27 04:00 PM" (venue-local).
-function parseTime(t: string | null | undefined): Date | null {
+// Session times look like "Tuesday 2026-10-27 04:00 PM - 06:00 PM"
+// (venue-local; end part present once the catalog publishes it).
+function parseTimeRange(t: string | null | undefined): { start: Date; end: Date } | null {
   if (!t) return null;
-  const m = t.match(/(\d{4})-(\d{2})-(\d{2})\s+(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+  const m = t.match(/(\d{4})-(\d{2})-(\d{2})\s+(\d{1,2}):(\d{2})\s*(AM|PM)(?:\s*-\s*(\d{1,2}):(\d{2})\s*(AM|PM))?/i);
   if (!m) return null;
-  const [, y, mo, d, hh, mm, ap] = m;
-  let hour = Number(hh) % 12;
-  if (ap.toUpperCase() === "PM") hour += 12;
-  return new Date(Number(y), Number(mo) - 1, Number(d), hour, Number(mm));
+  const [, y, mo, d, hh, mm, ap, eh, em, eap] = m;
+  const to24 = (h: string, ampm: string) => (Number(h) % 12) + (ampm.toUpperCase() === "PM" ? 12 : 0);
+  const start = new Date(Number(y), Number(mo) - 1, Number(d), to24(hh, ap), Number(mm));
+  const end = eh
+    ? new Date(Number(y), Number(mo) - 1, Number(d), to24(eh, eap), Number(em))
+    : new Date(start.getTime() + 75 * 60 * 1000); // default length until published
+  return { start, end };
 }
-
-const SESSION_LENGTH_MS = 75 * 60 * 1000;
 
 /** "Now / next" schedule: planned sessions with known times, soonest first. */
 function buildSchedule(items: PlanItem[], now: Date) {
   const timed = items
     .filter((i) => i.entityType === "session" && i.status !== "done")
-    .map((i) => ({ item: i, start: parseTime(i.sessionTime) }))
-    .filter((x): x is { item: PlanItem; start: Date } => x.start !== null)
-    .filter((x) => x.start.getTime() + SESSION_LENGTH_MS > now.getTime())
-    .sort((a, b) => a.start.getTime() - b.start.getTime());
+    .map((i) => ({ item: i, range: parseTimeRange(i.sessionTime) }))
+    .filter((x): x is { item: PlanItem; range: { start: Date; end: Date } } => x.range !== null)
+    .filter((x) => x.range.end.getTime() > now.getTime())
+    .sort((a, b) => a.range.start.getTime() - b.range.start.getTime());
   return timed.map((x) => ({
-    ...x,
-    live: now >= x.start && now.getTime() < x.start.getTime() + SESSION_LENGTH_MS,
-    soon: x.start > now && x.start.getTime() - now.getTime() < 2 * 60 * 60 * 1000,
+    item: x.item,
+    start: x.range.start,
+    live: now >= x.range.start && now < x.range.end,
+    soon: x.range.start > now && x.range.start.getTime() - now.getTime() < 2 * 60 * 60 * 1000,
   }));
 }
 
@@ -112,6 +115,7 @@ export default function PlanPage({ params }: { params: Promise<{ token: string }
   if (!items) return <p className="text-sm text-stone-500 text-center py-12">Loading your plan…</p>;
 
   const sessionCount = items.filter((i) => i.entityType === "session").length;
+  const tbaCount = items.filter((i) => i.entityType === "session" && !parseTimeRange(i.sessionTime)).length;
   const doneCount = items.filter((i) => i.status === "done").length;
   const schedule = buildSchedule(items, new Date());
 
@@ -135,6 +139,12 @@ export default function PlanPage({ params }: { params: Promise<{ token: string }
             >
               Export sessions to calendar (.ics)
             </a>
+          )}
+          {tbaCount > 0 && (
+            <span className="self-center text-xs text-stone-500">
+              {tbaCount} session{tbaCount > 1 ? "s" : ""} awaiting a published time (GHC schedules closer to the
+              event); they join the calendar export automatically.
+            </span>
           )}
           <Link href={`/me/${token}/card`} className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-purple-800 hover:border-purple-400">
             My QR intro card
@@ -246,8 +256,18 @@ function PlanCard({
             ) : (
               item.title
             )}
+            {item.entityType === "session" && !item.sessionTime && (
+              <span className="ml-2 rounded-full bg-stone-100 text-stone-500 text-xs px-2 py-0.5 font-normal align-middle">
+                time TBA
+              </span>
+            )}
           </p>
-          {item.subtitle && <p className="text-xs text-stone-500">{item.subtitle}</p>}
+          {/* Live schedule beats the snapshot taken when the item was added. */}
+          <p className="text-xs text-stone-500">
+            {item.entityType === "session" && item.sessionTime
+              ? `${item.sessionTime}${item.sessionLocation ? ` · ${item.sessionLocation}` : ""}`
+              : item.subtitle}
+          </p>
         </div>
         <div className="flex shrink-0 items-center gap-3 text-xs">
           <label className="flex items-center gap-1.5 cursor-pointer text-stone-600">

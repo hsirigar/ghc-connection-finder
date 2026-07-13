@@ -11,19 +11,22 @@ function icsEscape(s: string): string {
   return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
 }
 
-// Session times look like "Tuesday 2026-10-27 04:00 PM" (built in lib/sync.ts).
+// Session times look like "Tuesday 2026-10-27 04:00 PM - 06:00 PM" (built in
+// lib/sync.ts; the end part is present when the catalog publishes it).
 function parseSessionTime(t: string | null): { start: string; end: string } | null {
   if (!t) return null;
-  const m = t.match(/(\d{4})-(\d{2})-(\d{2})\s+(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+  const m = t.match(/(\d{4})-(\d{2})-(\d{2})\s+(\d{1,2}):(\d{2})\s*(AM|PM)(?:\s*-\s*(\d{1,2}):(\d{2})\s*(AM|PM))?/i);
   if (!m) return null;
-  const [, y, mo, d, hh, mm, ap] = m;
-  let hour = Number(hh) % 12;
-  if (ap.toUpperCase() === "PM") hour += 12;
+  const [, y, mo, d, hh, mm, ap, eh, em, eap] = m;
   const pad = (n: number) => String(n).padStart(2, "0");
-  const start = `${y}${mo}${d}T${pad(hour)}${mm}00`;
-  // Session length isn't in the display string; 60 minutes is a sane default.
-  const endHour = (hour + 1) % 24;
-  const end = `${y}${mo}${d}T${pad(endHour)}${mm}00`;
+  const to24 = (h: string, ampm: string) => (Number(h) % 12) + (ampm.toUpperCase() === "PM" ? 12 : 0);
+
+  const startHour = to24(hh, ap);
+  const start = `${y}${mo}${d}T${pad(startHour)}${mm}00`;
+  // Real end time when published; 60-minute default otherwise.
+  const end = eh
+    ? `${y}${mo}${d}T${pad(to24(eh, eap))}${em}00`
+    : `${y}${mo}${d}T${pad((startHour + 1) % 24)}${mm}00`;
   return { start, end };
 }
 

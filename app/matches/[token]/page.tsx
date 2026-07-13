@@ -74,7 +74,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
       href: `/directory/speakers/${s.speakerId}`,
       percent: m.percent,
       title: s.sessionTitle,
-      subtitle: [s.sessionType, s.speakerName, s.sessionTime, s.sessionLocation].filter(Boolean).join(" · "),
+      subtitle: [s.sessionType, s.speakerName, s.sessionTime ?? "time TBA", s.sessionLocation].filter(Boolean).join(" · "),
       why: m.why,
       tags: s.topics,
       plan: { entityType: "session" as const, entityId: s.id },

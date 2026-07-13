@@ -39,7 +39,7 @@ type RfParticipant = {
   session?: RfSessionRef[];
 };
 
-type RfTime = { dayName?: string; date?: string; startTimeFormatted?: string; room?: string };
+type RfTime = { dayName?: string; date?: string; startTimeFormatted?: string; endTimeFormatted?: string; room?: string };
 
 type RfSession = {
   sessionID: string;
@@ -149,10 +149,15 @@ function sessionTopics(s: RfSession): string[] {
     .map((a) => a.value);
 }
 
+// Human-readable and machine-parseable (ICS export, now/next view):
+// "Tuesday 2026-10-27 04:00 PM - 06:00 PM". End time included when the
+// catalog provides it so calendar entries get real durations.
 function sessionTimeString(s: RfSession): string | null {
   const t = s.times?.[0];
   if (!t) return null;
-  return [t.dayName, t.date, t.startTimeFormatted].filter(Boolean).join(" ") || null;
+  const start = [t.dayName, t.date, t.startTimeFormatted].filter(Boolean).join(" ");
+  if (!start) return null;
+  return t.endTimeFormatted ? `${start} - ${t.endTimeFormatted}` : start;
 }
 
 function mapSessionType(rfType: string | undefined, speakerRole: string | undefined): string {
