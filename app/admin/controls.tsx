@@ -53,6 +53,7 @@ export function AdminRowActions({
   flagged,
   verified,
   needsApproval,
+  linkedinUrl,
 }: {
   adminToken: string;
   entityType: "attendee" | "speaker" | "company";
@@ -60,16 +61,28 @@ export function AdminRowActions({
   flagged: boolean;
   verified: boolean;
   needsApproval?: boolean;
+  /** Speakers only: current LinkedIn, enables the manual-edit button. */
+  linkedinUrl?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
-  async function run(action: string) {
+  async function run(action: string, value?: string) {
     if (action === "delete" && !confirm("Permanently delete this entry?")) return;
     setBusy(true);
-    await callAction(adminToken, { action, entityType, entityId });
+    const msg = await callAction(adminToken, { action, entityType, entityId, ...(value !== undefined ? { value } : {}) });
     setBusy(false);
+    if (msg.startsWith("Error")) alert(msg);
     router.refresh();
+  }
+
+  function editLinkedin() {
+    const v = prompt(
+      "LinkedIn URL for this speaker (empty to clear):",
+      linkedinUrl || "https://linkedin.com/in/"
+    );
+    if (v === null) return; // cancelled
+    run("set_linkedin", v.trim());
   }
 
   const btn = "text-xs underline disabled:opacity-50";
@@ -78,6 +91,11 @@ export function AdminRowActions({
       {needsApproval && (
         <button disabled={busy} className={`${btn} font-semibold text-green-700`} onClick={() => run("approve")}>
           approve identity
+        </button>
+      )}
+      {entityType === "speaker" && (
+        <button disabled={busy} className={`${btn} text-purple-700`} onClick={editLinkedin}>
+          {linkedinUrl ? "edit LinkedIn" : "set LinkedIn"}
         </button>
       )}
       <button disabled={busy} className={`${btn} text-amber-700`} onClick={() => run(flagged ? "unflag" : "flag")}>

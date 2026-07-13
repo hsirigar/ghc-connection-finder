@@ -6,9 +6,10 @@ import { recomputeAllMatches } from "@/lib/matching";
 import { runGhcSync } from "@/lib/sync";
 
 const schema = z.object({
-  action: z.enum(["flag", "unflag", "delete", "verify", "approve", "recompute_matches", "run_sync"]),
+  action: z.enum(["flag", "unflag", "delete", "verify", "approve", "set_linkedin", "recompute_matches", "run_sync"]),
   entityType: z.enum(["attendee", "speaker", "company"]).optional(),
   entityId: z.string().optional(),
+  value: z.string().max(300).optional(),
 });
 
 // POST /api/admin/actions - moderation controls behind ADMIN_TOKEN (spec §6).
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
   }
   const parsed = schema.safeParse(body);
   if (!parsed.success) return jsonError(400, "Invalid action");
-  const { action, entityType, entityId } = parsed.data;
+  const { action, entityType, entityId, value } = parsed.data;
 
   if (action === "recompute_matches") {
     const n = await recomputeAllMatches();
@@ -59,6 +60,24 @@ export async function POST(req: Request) {
           ...(sp.pendingLinkedin ? { linkedinUrl: sp.pendingLinkedin, pendingLinkedin: null } : {}),
         },
       });
+    }
+    // Moderator manually curates a speaker's LinkedIn (e.g. looked it up
+    // themselves for a scraped listing). Empty value clears it.
+    if (action === "set_linkedin") {
+      if (entityType !== "speaker") return jsonError(400, "set_linkedin applies to speakers");
+      const v = (value ?? "").trim();
+      let normalized = "";
+      if (v) {
+        const withProto = /^https?:\/\//i.test(v) ? v : `https://${v}`;
+        try {
+          const u = new URL(withProto);
+          if (!/(^|\.)linkedin\.com$/.test(u.hostname)) return jsonError(400, "Must be a linkedin.com URL");
+          normalized = withProto;
+        } catch {
+          return jsonError(400, "Must be a valid LinkedIn URL");
+        }
+      }
+      await prisma.speaker.update({ where: { id: entityId }, data: { linkedinUrl: normalized } });
     }
     if (action === "delete") await t.delete({ where: { id: entityId } });
   } catch {

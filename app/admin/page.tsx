@@ -133,7 +133,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           id: s.id,
           entityType: "speaker" as const,
           name: s.name,
-          detail: [s.company, `${s.sessions.length} session(s)`, s.source].filter(Boolean).join(" · "),
+          detail: [s.company, `${s.sessions.length} session(s)`, s.source, s.linkedinUrl ? null : "no LinkedIn"]
+            .filter(Boolean)
+            .join(" · "),
+          link: s.linkedinUrl || undefined,
+          linkedinUrl: s.linkedinUrl,
           verified: s.emailVerified,
           flagged: s.flagged,
         }))}
@@ -182,7 +186,7 @@ function AdminTable({
   adminToken,
 }: {
   title: string;
-  rows: { id: string; entityType: "attendee" | "speaker" | "company"; name: string; detail: string; link?: string; verified: boolean; flagged: boolean; needsApproval?: boolean }[];
+  rows: { id: string; entityType: "attendee" | "speaker" | "company"; name: string; detail: string; link?: string; linkedinUrl?: string; verified: boolean; flagged: boolean; needsApproval?: boolean }[];
   adminToken: string;
 }) {
   return (
@@ -218,7 +222,7 @@ function AdminTable({
                     )}
                   </td>
                   <td className="px-3 py-2">
-                    <AdminRowActions adminToken={adminToken} entityType={r.entityType} entityId={r.id} flagged={r.flagged} verified={r.verified} needsApproval={r.needsApproval} />
+                    <AdminRowActions adminToken={adminToken} entityType={r.entityType} entityId={r.id} flagged={r.flagged} verified={r.verified} needsApproval={r.needsApproval} linkedinUrl={r.linkedinUrl} />
                   </td>
                 </tr>
               ))}
