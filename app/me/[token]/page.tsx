@@ -111,7 +111,7 @@ export default function MyAnswersPage({ params }: { params: Promise<{ token: str
         <Link href={`/matches/${token}`} className="text-sm text-purple-800 underline">
           ← Back to my matches
         </Link>
-        <h1 className="text-2xl font-bold mt-2">My answers</h1>
+        <h1 className="text-2xl font-bold mt-2">My profile</h1>
         <p className="text-sm text-stone-600 mt-1">
           Private to you; other attendees never see these. Save changes and your matches recompute immediately.
         </p>

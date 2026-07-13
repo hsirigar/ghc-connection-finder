@@ -7,7 +7,9 @@ import { track } from "./track";
 
 export type EntityType = "attendee" | "speaker" | "company";
 
-const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000; // links valid for a week
+// Links are valid for 10 minutes, single-use, and issuing a new one kills
+// any previous unused link for the same entity+purpose.
+export const TOKEN_TTL_MS = 10 * 60 * 1000;
 
 export function baseUrl(): string {
   return process.env.APP_BASE_URL?.replace(/\/$/, "") || "http://localhost:3000";
@@ -21,6 +23,10 @@ export async function issueVerification(
   // user-supplied touches a listing before its email is verified.
   payload?: Record<string, string>
 ): Promise<{ link: string; delivered: boolean }> {
+  // Requesting a new link invalidates all previous unused ones for this entity.
+  await prisma.verificationToken.deleteMany({
+    where: { entityType, entityId, purpose: "verify_email", usedAt: null },
+  });
   const t = await prisma.verificationToken.create({
     data: { entityType, entityId, email, purpose: "verify_email", payload: payload ? JSON.stringify(payload) : null },
   });
@@ -32,6 +38,9 @@ export async function issueVerification(
 }
 
 export async function issueDeletion(entityType: EntityType, entityId: string, email: string): Promise<void> {
+  await prisma.verificationToken.deleteMany({
+    where: { entityType, entityId, purpose: "delete_data", usedAt: null },
+  });
   const t = await prisma.verificationToken.create({
     data: { entityType, entityId, email, purpose: "delete_data" },
   });
@@ -49,7 +58,8 @@ export async function consumeToken(token: string): Promise<ConsumeResult> {
   const t = await prisma.verificationToken.findUnique({ where: { token } });
   if (!t) return { ok: false, error: "This link is invalid." };
   if (t.usedAt) return { ok: false, error: "This link was already used." };
-  if (Date.now() - t.createdAt.getTime() > TOKEN_TTL_MS) return { ok: false, error: "This link has expired. Please re-submit." };
+  if (Date.now() - t.createdAt.getTime() > TOKEN_TTL_MS)
+    return { ok: false, error: "This link has expired (links are valid for 10 minutes). Please request a new one." };
 
   await prisma.verificationToken.update({ where: { token }, data: { usedAt: new Date() } });
   const entityType = t.entityType as EntityType;

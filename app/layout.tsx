@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
+import { NavBar } from "@/components/NavBar";
 import { PwaRegister } from "@/components/PwaRegister";
 import "./globals.css";
 
@@ -35,24 +36,7 @@ export default function RootLayout({
       <body className="min-h-screen flex flex-col">
         <PwaRegister />
         <header className="border-b border-stone-200 bg-white">
-          <nav className="mx-auto max-w-5xl px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-            <Link href="/" className="font-semibold text-lg text-purple-800">
-              GHC Connection Finder
-            </Link>
-            {/* Directory is primary navigation, not buried behind matches (spec §11) */}
-            <Link href="/directory/speakers" className="text-sm text-stone-700 hover:text-purple-800">
-              Browse directory
-            </Link>
-            <Link href="/attend" className="text-sm text-stone-700 hover:text-purple-800">
-              Get matches
-            </Link>
-            <Link href="/about" className="text-sm text-stone-700 hover:text-purple-800">
-              About
-            </Link>
-            <Link href="/login" className="text-sm text-stone-700 hover:text-purple-800 ml-auto">
-              Log in
-            </Link>
-          </nav>
+          <NavBar />
         </header>
         <main className="mx-auto w-full max-w-5xl px-4 py-8 flex-1">{children}</main>
         <footer className="border-t border-stone-200 bg-white">

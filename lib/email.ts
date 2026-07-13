@@ -47,14 +47,14 @@ export async function sendEmail({ to, subject, html, text }: SendArgs): Promise<
 
 export function verificationEmail(link: string, entityLabel: string) {
   const subject = "Confirm your GHC Connection Finder listing";
-  const text = `Confirm your ${entityLabel} on GHC Connection Finder:\n${link}\n\nIf you didn't request this, ignore this email.`;
-  const html = `<p>Confirm your ${entityLabel} on GHC Connection Finder:</p><p><a href="${link}">${link}</a></p><p>If you didn't request this, ignore this email.</p>`;
+  const text = `Confirm your ${entityLabel} on GHC Connection Finder:\n${link}\n\nThis link is valid for 10 minutes and can be used once. If you didn't request this, ignore this email.`;
+  const html = `<p>Confirm your ${entityLabel} on GHC Connection Finder:</p><p><a href="${link}">${link}</a></p><p>This link is valid for 10 minutes and can be used once. If you didn't request this, ignore this email.</p>`;
   return { subject, text, html };
 }
 
 export function deletionEmail(link: string) {
   const subject = "Confirm deletion of your GHC Connection Finder data";
-  const text = `Click to permanently delete your data from GHC Connection Finder:\n${link}\n\nIf you didn't request this, ignore this email.`;
-  const html = `<p>Click to permanently delete your data from GHC Connection Finder:</p><p><a href="${link}">${link}</a></p><p>If you didn't request this, ignore this email.</p>`;
+  const text = `Click to permanently delete your data from GHC Connection Finder:\n${link}\n\nThis link is valid for 10 minutes. If you didn't request this, ignore this email.`;
+  const html = `<p>Click to permanently delete your data from GHC Connection Finder:</p><p><a href="${link}">${link}</a></p><p>This link is valid for 10 minutes. If you didn't request this, ignore this email.</p>`;
   return { subject, text, html };
 }

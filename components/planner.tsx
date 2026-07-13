@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 
 const KEY = "ghc_access_token";
+const TOKEN_EVENT = "ghc-token-change";
 
 export function getStoredToken(): string | null {
   try {
@@ -15,6 +16,25 @@ export function getStoredToken(): string | null {
   } catch {
     return null;
   }
+}
+
+export function clearStoredToken(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // nothing to clear
+  }
+  window.dispatchEvent(new Event(TOKEN_EVENT));
+}
+
+/** Re-render subscribers (the nav bar) when the session token changes. */
+export function onTokenChange(cb: () => void): () => void {
+  window.addEventListener(TOKEN_EVENT, cb);
+  window.addEventListener("storage", cb); // other tabs
+  return () => {
+    window.removeEventListener(TOKEN_EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
 }
 
 /** Invisible: drops the token into localStorage when a tokened page renders. */
@@ -25,6 +45,7 @@ export function TokenSaver({ token }: { token: string }) {
     } catch {
       // private browsing; planner buttons will just prompt for the match link
     }
+    window.dispatchEvent(new Event(TOKEN_EVENT));
   }, [token]);
   return null;
 }
