@@ -4,7 +4,7 @@ An unofficial, community-built web app that helps Grace Hopper Celebration atten
 
 > This is an independent, community-built tool and is **not affiliated with or endorsed by AnitaB.org or the Grace Hopper Celebration** (stated in the site footer and About page).
 
-**Documentation:** [ARCHITECTURE.md](ARCHITECTURE.md) (complete system design) · [OPERATIONS.md](OPERATIONS.md) (accounts, services, developer runbook) · [SECURITY.md](SECURITY.md) (security posture & open items) · [EVALUATION.md](EVALUATION.md) (metrics & monitoring) · [devlog.md](devlog.md) (the full build story, decision by decision)
+**Documentation:** [ARCHITECTURE.md](ARCHITECTURE.md) (complete system design) · [OPERATIONS.md](OPERATIONS.md) (accounts, services, developer runbook) · [SECURITY.md](SECURITY.md) (security posture & open items) · [EVALUATION.md](EVALUATION.md) (metrics & monitoring) · [MEMORY-LAYER-SPEC.md](MEMORY-LAYER-SPEC.md) (proposed relationship-memory/follow-up feature) · [devlog.md](devlog.md) (the full build story, decision by decision)
 
 ## Quick start (zero accounts needed)
 
