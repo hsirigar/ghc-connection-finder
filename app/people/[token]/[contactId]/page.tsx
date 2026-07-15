@@ -35,6 +35,8 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
   const [bio, setBio] = useState("");
   const [prep, setPrep] = useState<string | null>(null);
   const [prepBusy, setPrepBusy] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfMsg, setPdfMsg] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -76,6 +78,22 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
     const d = await res.json();
     setRecallBusy(false);
     if (res.ok) setRecall(d.summary);
+  }
+
+  async function uploadPdf(file: File) {
+    setPdfBusy(true);
+    setPdfMsg(null);
+    const fd = new FormData();
+    fd.set("file", file);
+    const res = await fetch(`/api/people/${contactId}/linkedin-pdf?token=${encodeURIComponent(token)}`, { method: "POST", body: fd });
+    const d = await res.json();
+    setPdfBusy(false);
+    if (res.ok) {
+      setBio(d.text);
+      setPdfMsg("Imported from PDF. Review below, then get talking points.");
+    } else {
+      setPdfMsg(d.error);
+    }
   }
 
   async function getPrep() {
@@ -214,9 +232,23 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
       <section className="rounded-xl border border-stone-200 bg-white p-4 space-y-2">
         <h2 className="font-semibold text-sm">Prep to talk to them</h2>
         <p className="text-xs text-stone-500">
-          Paste their bio or anything you know about them (we don&apos;t fetch LinkedIn) and get talking points tuned to your goals.
+          Upload their LinkedIn PDF (on their profile: More → Save to PDF) or paste anything you know. We extract the
+          text, discard the PDF, and never fetch LinkedIn directly.
         </p>
-        <textarea className={inputClass} rows={3} value={bio} onChange={(e) => setBio(e.target.value)} maxLength={4000} placeholder="Paste a bio or notes about their background…" />
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="cursor-pointer rounded-lg border border-purple-300 bg-white px-3 py-1.5 text-sm text-purple-800 hover:border-purple-500">
+            {pdfBusy ? "Reading PDF…" : "Upload LinkedIn PDF"}
+            <input
+              type="file"
+              accept="application/pdf"
+              className="hidden"
+              disabled={pdfBusy}
+              onChange={(e) => e.target.files?.[0] && uploadPdf(e.target.files[0])}
+            />
+          </label>
+          {pdfMsg && <span className="text-xs text-stone-500">{pdfMsg}</span>}
+        </div>
+        <textarea className={inputClass} rows={4} value={bio} onChange={(e) => setBio(e.target.value)} maxLength={8000} placeholder="…or paste a bio / notes about their background" />
         <button onClick={getPrep} disabled={prepBusy || !bio.trim()} className="rounded-lg border border-purple-300 bg-white px-4 py-2 text-sm font-medium text-purple-800 hover:border-purple-500 disabled:opacity-50">
           {prepBusy ? "thinking…" : "Get talking points"}
         </button>

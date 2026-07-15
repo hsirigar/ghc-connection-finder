@@ -64,7 +64,7 @@ const patchSchema = z.object({
   company: z.string().trim().max(120).nullable().optional(),
   roleLabel: z.enum(ROLE_OPTIONS).nullable().optional(),
   linkedinUrl: z.string().trim().max(300).nullable().optional(),
-  bio: z.string().trim().max(4000).nullable().optional(),
+  bio: z.string().trim().max(8000).nullable().optional(),
 });
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {

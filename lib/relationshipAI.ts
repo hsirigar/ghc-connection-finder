@@ -154,6 +154,17 @@ export async function searchContacts(
   return out?.ids ?? null;
 }
 
+/** Map a resume / LinkedIn-PDF text into questionnaire fields the owner can review. */
+export async function profileFromResume(
+  text: string
+): Promise<{ topicsOfInterest: string[]; skillsToHighlight: string[]; freeTextGoal: string } | null> {
+  const system =
+    "Extract a professional profile from the pasted resume/LinkedIn text. Use only what's present. " +
+    'Respond in exactly this shape: {"topicsOfInterest":["area1","area2"],"skillsToHighlight":["skill1","skill2"],"freeTextGoal":"one or two sentences summarizing their focus and what they likely want, in first person"}. ' +
+    "topicsOfInterest = broad areas (e.g. machine learning, security); skillsToHighlight = concrete skills/tools; keep each list under 12 items.";
+  return groqJson(system, text.slice(0, 6000));
+}
+
 /** Short narrative for the per-event summary. */
 export async function eventNarrative(
   eventName: string,

@@ -41,6 +41,29 @@ export default function MyAnswersPage({ params }: { params: Promise<{ token: str
 
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfMsg, setPdfMsg] = useState<string | null>(null);
+
+  async function importPdf(file: File) {
+    setPdfBusy(true);
+    setPdfMsg(null);
+    const fd = new FormData();
+    fd.set("file", file);
+    const res = await fetch(`/api/me/linkedin-pdf?token=${encodeURIComponent(token)}`, { method: "POST", body: fd });
+    const d = await res.json();
+    setPdfBusy(false);
+    if (!res.ok) {
+      setPdfMsg(d.error);
+      return;
+    }
+    const s = d.suggestions as { topicsOfInterest: string[]; skillsToHighlight: string[]; freeTextGoal: string };
+    const merge = (cur: string[], add: string[]) => [...new Set([...cur, ...add.map((x) => x.trim()).filter(Boolean)])];
+    setTopics((cur) => merge(cur, s.topicsOfInterest ?? []));
+    setSkills((cur) => merge(cur, s.skillsToHighlight ?? []));
+    setFreeTextGoal((cur) => cur.trim() || s.freeTextGoal || "");
+    setTagKey((k) => k + 1); // remount TagInputs so prefilled tags show
+    setPdfMsg("Imported. Review below and save when it looks right.");
+  }
 
   useEffect(() => {
     (async () => {
@@ -115,6 +138,21 @@ export default function MyAnswersPage({ params }: { params: Promise<{ token: str
         <p className="text-sm text-stone-600 mt-1">
           Private to you; other attendees never see these. Save changes and your matches recompute immediately.
         </p>
+      </div>
+
+      <div className="rounded-xl border border-purple-200 bg-purple-50/60 p-4 space-y-2">
+        <p className="text-sm font-medium text-purple-900">Fill this from your LinkedIn</p>
+        <p className="text-xs text-stone-600">
+          On your LinkedIn profile: More → Save to PDF, then upload it here. We extract your topics and skills for you
+          to review below, then discard the PDF. We never fetch LinkedIn directly.
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="cursor-pointer rounded-lg border border-purple-300 bg-white px-3 py-1.5 text-sm text-purple-800 hover:border-purple-500">
+            {pdfBusy ? "Reading PDF…" : "Import from LinkedIn PDF"}
+            <input type="file" accept="application/pdf" className="hidden" disabled={pdfBusy} onChange={(e) => e.target.files?.[0] && importPdf(e.target.files[0])} />
+          </label>
+          {pdfMsg && <span className="text-xs text-stone-600">{pdfMsg}</span>}
+        </div>
       </div>
 
       <form onSubmit={submit} className="space-y-5">
