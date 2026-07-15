@@ -45,6 +45,16 @@ export default function Home() {
         </Link>
       </section>
 
+      <section className="text-center">
+        <p className="text-sm text-stone-600">
+          In a hurry? Skip the questionnaire and{" "}
+          <Link href="/card" className="font-medium text-purple-800 underline">
+            create a shareable QR intro card
+          </Link>{" "}
+          , add your LinkedIn, GitHub, and resume to share the moment you meet someone.
+        </p>
+      </section>
+
       <section className="rounded-xl bg-purple-50 border border-purple-100 p-6 text-center">
         <p className="text-sm text-stone-700">
           Just want to look around? Browse the full directories of{" "}

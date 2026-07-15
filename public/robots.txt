@@ -7,3 +7,5 @@ Disallow: /c/
 Disallow: /verify/
 Disallow: /admin
 Disallow: /api/
+
+Sitemap: https://ghcconnect.me/sitemap.xml

@@ -13,6 +13,10 @@ export function VerifyConfirm({ token, purpose, entityType }: { token: string; p
   // anytime instead of depending on the emailed link.
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [password, setPassword] = useState("");
+  // Card-first signups (no questionnaire) go to the card editor; everyone
+  // else goes to their matches.
+  const [profileComplete, setProfileComplete] = useState(true);
+  const destination = (at: string) => (profileComplete ? `/matches/${at}` : `/me/${at}/card`);
 
   const isDelete = purpose === "delete_data";
 
@@ -29,6 +33,7 @@ export function VerifyConfirm({ token, purpose, entityType }: { token: string; p
       if (!res.ok) {
         setError(data.error ?? "Something went wrong.");
       } else if (data.purpose === "verify_email" && data.entityType === "attendee" && data.accessToken) {
+        setProfileComplete(data.profileComplete !== false);
         setAccessToken(data.accessToken);
       } else if (data.purpose === "verify_email") {
         setDone(
@@ -57,7 +62,7 @@ export function VerifyConfirm({ token, purpose, entityType }: { token: string; p
     });
     const d = await res.json();
     setBusy(false);
-    if (res.ok) router.push(`/matches/${accessToken}`);
+    if (res.ok) router.push(destination(accessToken!));
     else setError(d.error);
   }
 
@@ -90,8 +95,8 @@ export function VerifyConfirm({ token, purpose, entityType }: { token: string; p
           </Field>
           {error && <Notice kind="error">{error}</Notice>}
           <div className="flex items-center gap-4">
-            <SubmitButton busy={busy}>Save &amp; see my matches</SubmitButton>
-            <button type="button" onClick={() => router.push(`/matches/${accessToken}`)} className="text-sm text-stone-600 underline">
+            <SubmitButton busy={busy}>{profileComplete ? "Save & see my matches" : "Save & set up my card"}</SubmitButton>
+            <button type="button" onClick={() => router.push(destination(accessToken))} className="text-sm text-stone-600 underline">
               Skip for now
             </button>
           </div>

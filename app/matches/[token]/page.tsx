@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { computeMatchesForAttendee } from "@/lib/matching";
 import type { CompanyMatch, PersonMatch, SessionMatch, SpeakerMatch } from "@/lib/matching";
 import { publicAttendee, publicCompany, publicSession, publicSpeaker } from "@/lib/publicShape";
+import { fromJson } from "@/lib/serialize";
 import { track } from "@/lib/track";
 import { MatchSection, type MatchCardData } from "@/components/MatchSections";
 import { TokenSaver } from "@/components/planner";
@@ -136,8 +137,35 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
 
   const isStudentBranch = attendee.roleType === "student" || attendee.roleType === "career_switcher";
   const firstName = attendee.name.split(" ")[0];
+  // Card-first signups reach here with no questionnaire data; nudge them to
+  // fill it in rather than showing four empty sections with no explanation.
+  const profileEmpty =
+    fromJson(attendee.topicsOfInterest).length === 0 &&
+    fromJson(attendee.goals).length === 0 &&
+    attendee.freeTextGoal.trim().length === 0;
 
   track("match_page_view", { attendeeId: attendee.id });
+
+  if (profileEmpty) {
+    return (
+      <div className="mx-auto max-w-xl py-12 text-center space-y-4">
+        <TokenSaver token={token} />
+        <h1 className="text-2xl font-bold">Add your interests to get matches, {firstName}</h1>
+        <p className="text-sm text-stone-600">
+          You signed up for a QR card, so we don&apos;t have your goals and interests yet. Tell us what you&apos;re
+          after at GHC and we&apos;ll match you to the right speakers, sessions, companies, and people.
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link href={`/me/${token}`} className="rounded-lg bg-purple-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-purple-800">
+            Add my interests
+          </Link>
+          <Link href={`/me/${token}/card`} className="rounded-lg border border-stone-300 bg-white px-5 py-2.5 text-sm text-purple-800 hover:border-purple-400">
+            Back to my QR card
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-10">

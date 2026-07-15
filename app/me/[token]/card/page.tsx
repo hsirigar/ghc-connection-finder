@@ -142,6 +142,13 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
           Show this code to anyone you meet at GHC; scanning opens your card with exactly the links you choose to
           share. Save it to your phone or print it on a badge insert.
         </p>
+        <p className="text-sm text-stone-600 mt-2 rounded-lg bg-purple-50 border border-purple-100 px-3 py-2">
+          Want personalized speaker, session, company, and people matches too?{" "}
+          <Link href={`/me/${token}`} className="text-purple-800 underline font-medium">
+            Add your interests
+          </Link>{" "}
+          , it takes about two minutes.
+        </p>
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2">
