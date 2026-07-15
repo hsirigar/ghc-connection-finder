@@ -44,6 +44,9 @@ export function NavBar() {
           <Link href={`/plan/${token}`} className={linkCls}>
             My plan
           </Link>
+          <Link href={`/people/${token}`} className={linkCls}>
+            My people
+          </Link>
           <Link href={`/me/${token}`} className={linkCls}>
             My profile
           </Link>

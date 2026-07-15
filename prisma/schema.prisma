@@ -53,6 +53,73 @@ model Attendee {
   matchResults MatchResult[]
   planItems    PlanItem[]
   files        StoredFile[]
+  contacts     Contact[]
+  followUps    FollowUp[]
+}
+
+// Relationship-memory layer (see MEMORY-LAYER-SPEC.md). A Contact is a person
+// the owner met. Strictly private to the owner: never surfaced in any
+// directory, match, or public response. May optionally link to an entity in
+// the event graph when the person is in our catalog.
+model Contact {
+  id          String   @id @default(cuid())
+  attendeeId  String   @map("attendee_id")
+  name        String
+  company     String?
+  roleLabel   String?  @map("role_label") // student | recruiter | engineer | founder | manager | researcher | other (powers per-event counts)
+  linkedinUrl String?  @map("linkedin_url")
+  otherLinks  String   @default("[]") @map("other_links") // JSON array of {label,url}
+  eventName   String   @default("GHC 26") @map("event_name")
+  bio         String?  // pasted-by-user text for prep; never scraped
+  // Optional links into the event graph (auto-set when added from a match/card).
+  linkedAttendeeId String? @map("linked_attendee_id")
+  linkedSpeakerId  String? @map("linked_speaker_id")
+  linkedCompanyId  String? @map("linked_company_id")
+  // Cached on-demand recall summary; invalidated (nulled) when an interaction is added.
+  recallSummary String? @map("recall_summary")
+  embedding   Bytes?   // over name+role+notes, for the goal-match priority sort
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  attendee     Attendee      @relation(fields: [attendeeId], references: [id], onDelete: Cascade)
+  interactions Interaction[]
+  followUps    FollowUp[]
+
+  @@index([attendeeId, eventName])
+}
+
+// One timestamped entry on a Contact; builds the relationship timeline.
+model Interaction {
+  id         String   @id @default(cuid())
+  contactId  String   @map("contact_id")
+  kind       String   @default("note") // met | coffee | referral | intro | message | note | other
+  eventName  String   @default("GHC 26") @map("event_name")
+  rawText    String   @map("raw_text") // typed note or dictation transcript
+  structured String?  // JSON from the LLM: { summary, topics[], commitments[], suggestedFollowUp{when,channel,draftMessage} }
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@index([contactId, createdAt])
+}
+
+// Follow-up task, AI-suggested or manual (separate table so "who do I owe a
+// follow-up" is a cheap indexed query).
+model FollowUp {
+  id           String    @id @default(cuid())
+  contactId    String    @map("contact_id")
+  attendeeId   String    @map("attendee_id")
+  reason       String    @default("")
+  channel      String    @default("") // email | linkedin | in-person | other
+  draftMessage String    @default("") @map("draft_message")
+  dueAt        DateTime? @map("due_at")
+  status       String    @default("open") // open | done | snoozed
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  contact  Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  attendee Attendee @relation(fields: [attendeeId], references: [id], onDelete: Cascade)
+
+  @@index([attendeeId, status])
 }
 
 // User uploads (profile photo, resume PDFs) stored in Postgres. At this
