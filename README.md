@@ -1,6 +1,10 @@
 # GHC Connection Finder
 
-An unofficial, community-built web app that helps Grace Hopper Celebration attendees figure out — *before* the event — which speakers, sessions, recruiting companies, and fellow attendees are worth their limited time, based on a short questionnaire.
+**Live at [ghcconnect.me](https://ghcconnect.me).** An unofficial, community-built companion for the Grace Hopper Celebration covering the whole arc of the conference:
+
+- **Before:** a rich, chip-based questionnaire produces personalized matches to speakers, sessions, recruiting companies, and mutually-visible attendees (with reciprocal help-pairing and explanations that cite exactly why), plus a personal planner with calendar export.
+- **During:** a **QR intro card** (LinkedIn, GitHub, resume, any links — shared in one scan, savable to the scanner's gallery), one-tap **"I met them"** capture, and offline support (PWA) for venue Wi-Fi.
+- **After:** a private **relationship memory layer** — dictate-after voice notes transcribed and AI-structured into summaries, commitments, and auto-drafted follow-ups; on-demand recall summaries and full reports per person; a grounded per-contact chatbot; natural-language search over your own notes; per-event debriefs. All date-aware, all private to you.
 
 > This is an independent, community-built tool and is **not affiliated with or endorsed by AnitaB.org or the Grace Hopper Celebration** (stated in the site footer and About page).
 
