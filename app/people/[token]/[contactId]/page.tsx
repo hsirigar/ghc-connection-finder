@@ -21,6 +21,16 @@ type FollowUp = { id: string; reason: string; channel: string; draftMessage: str
 type Contact = { id: string; name: string; company: string | null; roleLabel: string | null; linkedinUrl: string | null; eventName: string; bio: string | null; recallSummary: string | null; report: string | null };
 type ChatMsg = { role: "user" | "assistant"; content: string };
 
+const KIND_LABELS: Record<string, string> = {
+  met: "🤝 met",
+  coffee: "☕ coffee",
+  referral: "🔁 referral",
+  intro: "👋 intro",
+  message: "💬 message",
+  note: "📝 note",
+  other: "• other",
+};
+
 export default function ContactDetail({ params }: { params: Promise<{ token: string; contactId: string }> }) {
   const { token, contactId } = use(params);
   const router = useRouter();
@@ -290,31 +300,53 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
         </form>
       </section>
 
-      {/* Timeline */}
-      <section className="space-y-2">
+      {/* Timeline: chronological flow, oldest at top -> newest at bottom,
+          dots on a connecting rail so the relationship reads as a story. */}
+      <section className="space-y-3">
         <h2 className="font-semibold text-sm text-stone-500 uppercase tracking-wide">🕐 Timeline</h2>
         {interactions.length === 0 ? (
           <p className="text-sm text-stone-500">No notes yet.</p>
         ) : (
-          interactions.map((i) => (
-            <div key={i.id} className="rounded-lg border border-stone-200 bg-white p-3">
-              <p className="text-xs text-stone-400">{new Date(i.createdAt).toLocaleString()}</p>
-              {i.structured?.summary && <p className="text-sm font-medium mt-1">{i.structured.summary}</p>}
-              <p className="text-sm text-stone-700 mt-1">{i.rawText}</p>
-              {i.structured?.topics && i.structured.topics.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {i.structured.topics.map((t) => (
-                    <span key={t} className="rounded-full bg-stone-100 text-stone-600 text-xs px-2 py-0.5">
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              )}
-              {i.structured?.commitments && i.structured.commitments.length > 0 && (
-                <p className="text-xs text-amber-800 mt-1">Commitments: {i.structured.commitments.join("; ")}</p>
-              )}
-            </div>
-          ))
+          <ol className="relative ml-2 border-l-2 border-purple-200">
+            {[...interactions].reverse().map((i, idx, arr) => {
+              const isLatest = idx === arr.length - 1;
+              const d = new Date(i.createdAt);
+              const days = Math.floor((Date.now() - d.getTime()) / 86_400_000);
+              const ago = days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+              return (
+                <li key={i.id} className={`relative pl-6 ${isLatest ? "pb-1" : "pb-6"}`}>
+                  <span
+                    aria-hidden
+                    className={`absolute -left-[9px] top-1.5 h-4 w-4 rounded-full border-2 ${
+                      isLatest ? "border-purple-600 bg-purple-600 ring-4 ring-purple-100" : "border-purple-300 bg-white"
+                    }`}
+                  />
+                  <p className="text-xs text-stone-400">
+                    <span className="font-medium text-stone-600">{KIND_LABELS[i.kind] ?? "📝 note"}</span>
+                    {" · "}
+                    {d.toLocaleDateString(undefined, { month: "short", day: "numeric" })} · {ago}
+                    {isLatest && <span className="ml-2 rounded-full bg-purple-100 px-2 py-0.5 text-purple-700">latest</span>}
+                  </p>
+                  <div className="mt-1 rounded-lg border border-stone-200 bg-white p-3">
+                    {i.structured?.summary && <p className="text-sm font-medium">{i.structured.summary}</p>}
+                    <p className="text-sm text-stone-700 mt-1">{i.rawText}</p>
+                    {i.structured?.topics && i.structured.topics.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {i.structured.topics.map((t) => (
+                          <span key={t} className="rounded-full bg-stone-100 text-stone-600 text-xs px-2 py-0.5">
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {i.structured?.commitments && i.structured.commitments.length > 0 && (
+                      <p className="text-xs text-amber-800 mt-1">Commitments: {i.structured.commitments.join("; ")}</p>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         )}
       </section>
 
