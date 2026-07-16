@@ -188,21 +188,21 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
       </div>
 
       <MatchSection
-        title="Sessions picked for you"
+        title="🗓 Sessions picked for you"
         blurb="Talks and workshops matching what you said you want out of GHC. Note: most abstracts aren't published yet, so session matching currently runs on titles; it sharpens automatically as GHC publishes full descriptions."
         emptyText="No sessions clear the bar yet. Most GHC session abstracts publish closer to the event, so check back."
         cards={sessionCards}
       />
 
       <MatchSection
-        title="Speakers in your field"
+        title="🎤 Speakers in your field"
         blurb="People on stage whose expertise lines up with your interests. Worth catching right after their talk."
         emptyText="No speakers clear the bar yet. Check back as the catalog grows."
         cards={speakerCards}
       />
 
       <MatchSection
-        title="Attendees with similar interests"
+        title="🤝 Attendees with similar interests"
         blurb="Mutual matches only: you both opted into being visible."
         emptyText={
           attendee.contactVisible
@@ -214,7 +214,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
 
       {isStudentBranch && (
         <MatchSection
-          title="Companies to visit"
+          title="🏢 Companies to visit"
           blurb="Only companies with confirmed open roles compatible with what you're seeking, each with a prep note."
           emptyText="No companies with confirmed roles match yet. Exhibitors appear here once they list what they're hiring for. Browse the full exhibitor directory meanwhile."
           cards={companyCards}

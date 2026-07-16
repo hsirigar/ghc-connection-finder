@@ -54,12 +54,33 @@ function buildSchedule(items: PlanItem[], now: Date) {
   }));
 }
 
-const SECTIONS: { type: PlanItem["entityType"]; title: string; doneLabel: string; blurb: string }[] = [
-  { type: "session", title: "Sessions to attend", doneLabel: "attended", blurb: "Export these to your calendar so you never double-book." },
-  { type: "attendee", title: "People to meet", doneLabel: "met", blurb: "Write your talking points before the event; future-you will be grateful." },
-  { type: "speaker", title: "Speakers to catch", doneLabel: "talked", blurb: "Catch them right after their session; that's when they're most reachable." },
-  { type: "company", title: "Booths to visit", doneLabel: "visited", blurb: "Prep notes from your match page are a good starting script." },
-  { type: "custom", title: "My own to-dos", doneLabel: "done", blurb: "Anything else: print resumes, book the shuttle, pack comfortable shoes." },
+// Three sections (attendees + speakers + booths are all "people to meet" -
+// a booth visit is a conversation with a recruiter). Custom items = to-dos.
+const SECTIONS: { types: PlanItem["entityType"][]; title: string; icon: string; accent: string; doneLabel: string; blurb: string }[] = [
+  {
+    types: ["session"],
+    title: "Sessions I want to attend",
+    icon: "🗓",
+    accent: "border-purple-200",
+    doneLabel: "attended",
+    blurb: "Export these to your calendar so you never double-book.",
+  },
+  {
+    types: ["attendee", "speaker", "company"],
+    title: "People I want to meet",
+    icon: "🤝",
+    accent: "border-sky-200",
+    doneLabel: "met",
+    blurb: "Attendees, speakers, and booth conversations. Write your talking points beforehand; future-you will be grateful.",
+  },
+  {
+    types: ["custom"],
+    title: "To-do",
+    icon: "✅",
+    accent: "border-amber-200",
+    doneLabel: "done",
+    blurb: "Everything else: print resumes, book the shuttle, comfortable shoes.",
+  },
 ];
 
 export default function PlanPage({ params }: { params: Promise<{ token: string }> }) {
@@ -189,20 +210,31 @@ export default function PlanPage({ params }: { params: Promise<{ token: string }
       )}
 
       {SECTIONS.map((sec) => {
-        const secItems = items.filter((i) => i.entityType === sec.type);
-        if (secItems.length === 0 && sec.type !== "custom") return null;
+        const secItems = items.filter((i) => sec.types.includes(i.entityType));
+        const isCustom = sec.types.includes("custom");
+        if (secItems.length === 0 && !isCustom) return null;
+        const secDone = secItems.filter((i) => i.status === "done").length;
         return (
-          <section key={sec.type} className="space-y-3">
-            <div>
-              <h2 className="text-lg font-semibold">{sec.title}</h2>
-              <p className="text-sm text-stone-500">{sec.blurb}</p>
+          <section key={sec.title} className={`space-y-3 rounded-2xl border ${sec.accent} bg-white p-4`}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold">
+                  {sec.icon} {sec.title}
+                </h2>
+                <p className="text-sm text-stone-500">{sec.blurb}</p>
+              </div>
+              {secItems.length > 0 && (
+                <span className="shrink-0 rounded-full bg-stone-100 px-3 py-1 text-xs font-medium text-stone-600">
+                  {secDone}/{secItems.length} {sec.doneLabel}
+                </span>
+              )}
             </div>
             <div className="space-y-3">
               {secItems.map((item) => (
                 <PlanCard key={item.id} item={item} doneLabel={sec.doneLabel} onPatch={patch} onRemove={remove} />
               ))}
             </div>
-            {sec.type === "custom" && (
+            {isCustom && (
               <form onSubmit={addCustom} className="flex gap-2">
                 <TextInput placeholder="Add a to-do, e.g. print 10 resumes" value={customTitle} onChange={(e) => setCustomTitle(e.target.value)} maxLength={200} />
                 <button className="shrink-0 rounded-lg bg-purple-700 px-4 py-2 text-sm text-white hover:bg-purple-800">Add</button>

@@ -189,10 +189,41 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
         </button>
       </div>
 
+      {/* Add a note */}
+      <section className="rounded-2xl border-2 border-purple-300 bg-purple-50 p-4 space-y-3 shadow-sm">
+        <h2 className="font-semibold text-base text-purple-900">🎙 Capture what happened</h2>
+        <VoiceNote token={token} onTranscript={(t) => setNote((n) => (n ? `${n} ${t}` : t))} />
+        <TextArea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={4000} placeholder="What did you talk about? Any commitments or next steps?" />
+        <button onClick={saveNote} disabled={savingNote || !note.trim()} className="rounded-lg bg-purple-700 px-4 py-2 text-sm font-medium text-white hover:bg-purple-800 disabled:opacity-50">
+          {savingNote ? "Saving & analyzing…" : "Save note"}
+        </button>
+      </section>
+
+      {/* Follow-ups */}
+      {followUps.length > 0 && (
+        <section className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
+          <h2 className="font-semibold text-sm text-amber-900">✅ Follow-ups ({followUps.filter((f) => f.status !== "done").length} open)</h2>
+          {followUps.map((f) => (
+            <div key={f.id} className={`rounded-lg border p-3 text-sm ${f.status === "done" ? "border-green-200 bg-green-50" : "border-stone-200 bg-white"}`}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className={f.status === "done" ? "line-through text-stone-400" : ""}>{f.reason}</p>
+                  {f.draftMessage && <p className="text-xs text-stone-500 mt-1 italic">Draft: {f.draftMessage}</p>}
+                  <p className="text-xs text-stone-400">{[f.channel, f.dueAt ? new Date(f.dueAt).toLocaleDateString() : null].filter(Boolean).join(" · ")}</p>
+                </div>
+                <button onClick={() => followUpStatus(f.id, f.status === "done" ? "open" : "done")} className="shrink-0 text-xs text-purple-800 underline">
+                  {f.status === "done" ? "undo" : "done"}
+                </button>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
       {/* Recall */}
       <section className="rounded-xl border border-purple-200 bg-purple-50/60 p-4 space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-sm">Recall</h2>
+          <h2 className="font-semibold text-sm text-purple-900">🧠 Recall</h2>
           <button onClick={getRecall} disabled={recallBusy || interactions.length === 0} className="text-xs text-purple-800 underline disabled:opacity-40">
             {recallBusy ? "thinking…" : recall ? "refresh" : "generate"}
           </button>
@@ -205,9 +236,9 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
       </section>
 
       {/* Organized report */}
-      <section className="rounded-xl border border-stone-200 bg-white p-4 space-y-2">
+      <section className="rounded-xl border border-purple-200 bg-white p-4 space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-sm">Full report</h2>
+          <h2 className="font-semibold text-sm text-purple-900">📋 Full report</h2>
           <button
             onClick={getReport}
             disabled={reportBusy}
@@ -227,8 +258,8 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
       </section>
 
       {/* Ask about this person */}
-      <section className="rounded-xl border border-stone-200 bg-white p-4 space-y-3">
-        <h2 className="font-semibold text-sm">Ask about {contact.name.split(" ")[0]}</h2>
+      <section className="rounded-xl border border-purple-200 bg-white p-4 space-y-3">
+        <h2 className="font-semibold text-sm text-purple-900">💬 Ask about {contact.name.split(" ")[0]}</h2>
         {chat.length === 0 && (
           <p className="text-xs text-stone-500">
             Ask anything answerable from your notes: &quot;what did she ask me to do?&quot;, &quot;how long since we
@@ -259,40 +290,9 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
         </form>
       </section>
 
-      {/* Add a note */}
-      <section className="rounded-xl border border-stone-200 bg-white p-4 space-y-3">
-        <h2 className="font-semibold text-sm">Add a note</h2>
-        <VoiceNote token={token} onTranscript={(t) => setNote((n) => (n ? `${n} ${t}` : t))} />
-        <TextArea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={4000} placeholder="What did you talk about? Any commitments or next steps?" />
-        <button onClick={saveNote} disabled={savingNote || !note.trim()} className="rounded-lg bg-purple-700 px-4 py-2 text-sm font-medium text-white hover:bg-purple-800 disabled:opacity-50">
-          {savingNote ? "Saving & analyzing…" : "Save note"}
-        </button>
-      </section>
-
-      {/* Follow-ups */}
-      {followUps.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="font-semibold text-sm">Follow-ups</h2>
-          {followUps.map((f) => (
-            <div key={f.id} className={`rounded-lg border p-3 text-sm ${f.status === "done" ? "border-green-200 bg-green-50" : "border-stone-200 bg-white"}`}>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className={f.status === "done" ? "line-through text-stone-400" : ""}>{f.reason}</p>
-                  {f.draftMessage && <p className="text-xs text-stone-500 mt-1 italic">Draft: {f.draftMessage}</p>}
-                  <p className="text-xs text-stone-400">{[f.channel, f.dueAt ? new Date(f.dueAt).toLocaleDateString() : null].filter(Boolean).join(" · ")}</p>
-                </div>
-                <button onClick={() => followUpStatus(f.id, f.status === "done" ? "open" : "done")} className="shrink-0 text-xs text-purple-800 underline">
-                  {f.status === "done" ? "undo" : "done"}
-                </button>
-              </div>
-            </div>
-          ))}
-        </section>
-      )}
-
       {/* Timeline */}
       <section className="space-y-2">
-        <h2 className="font-semibold text-sm">Timeline</h2>
+        <h2 className="font-semibold text-sm text-stone-500 uppercase tracking-wide">🕐 Timeline</h2>
         {interactions.length === 0 ? (
           <p className="text-sm text-stone-500">No notes yet.</p>
         ) : (
@@ -319,8 +319,8 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
       </section>
 
       {/* Prep from pasted bio */}
-      <section className="rounded-xl border border-stone-200 bg-white p-4 space-y-2">
-        <h2 className="font-semibold text-sm">Prep to talk to them</h2>
+      <section className="rounded-xl border border-stone-200 bg-stone-50 p-4 space-y-2">
+        <h2 className="font-semibold text-sm text-stone-700">🎯 Prep to talk to them</h2>
         <p className="text-xs text-stone-500">
           Upload their LinkedIn PDF (on their profile: More → Save to PDF) or paste anything you know. We extract the
           text, discard the PDF, and never fetch LinkedIn directly.

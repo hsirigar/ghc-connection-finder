@@ -18,7 +18,6 @@ import {
 } from "@/components/forms";
 import { EventRolePicker, eventRoleToState, eventRoleValue, type EventRoleChoice } from "@/components/EventRolePicker";
 import {
-  AVAILABILITY,
   CONVO_TOPICS,
   CURRENT_STATUS,
   DISCIPLINES,
@@ -98,15 +97,26 @@ export function AttendeeQuestionnaire({
   const [eventRoleChoice, setEventRoleChoice] = useState<EventRoleChoice | null>(er.choice);
   const [eventRoleOther, setEventRoleOther] = useState(er.other);
   // --- where you are ---
+  // Fixed-list fields are filtered against their current options: values from
+  // older questionnaire versions otherwise count invisibly toward selection
+  // caps (the "can only pick 2" bug).
+  const inList = (xs: string[] | undefined, opts: readonly string[]) => (xs ?? []).filter((t) => opts.includes(t));
   const [status, setStatus] = useState<string | null>(initial.currentStatus || null);
   const [statusOther, setStatusOther] = useState("");
-  const [disciplines, setDisciplines] = useState<string[]>(initial.disciplines ?? []);
+  const [disciplines, setDisciplines] = useState<string[]>(() => {
+    const known = inList(initial.disciplines, DISCIPLINES);
+    const unknown = (initial.disciplines ?? []).filter((t) => !(DISCIPLINES as readonly string[]).includes(t));
+    return unknown.length > 0 ? [...known, "Other"] : known;
+  });
+  const [discOther, setDiscOther] = useState(
+    (initial.disciplines ?? []).filter((t) => !(DISCIPLINES as readonly string[]).includes(t)).join(", ")
+  );
   const [organization, setOrganization] = useState(initial.organization ?? "");
   const [gradDate, setGradDate] = useState<string | null>(initial.gradDate || null);
   const [experienceLevel, setExperienceLevel] = useState<string | null>(initial.experienceLevel || null);
   // --- what you want ---
-  const [lookingFor, setLookingFor] = useState<string[]>(initial.goals ?? []);
-  const [successLooks, setSuccessLooks] = useState<string[]>(initial.successLooks ?? []);
+  const [lookingFor, setLookingFor] = useState<string[]>(inList(initial.goals, LOOKING_FOR));
+  const [successLooks, setSuccessLooks] = useState<string[]>(inList(initial.successLooks, SUCCESS_LOOKS));
   const [dreamHour, setDreamHour] = useState<string | null>(initial.dreamHour || null);
   // --- interests & skills ---
   const [interests, setInterests] = useState<string[]>((initial.topicsOfInterest ?? []).filter((t) => (INTERESTS as readonly string[]).includes(t)));
@@ -115,11 +125,10 @@ export function AttendeeQuestionnaire({
   const [customSkills, setCustomSkills] = useState<string[]>((initial.skillsToHighlight ?? []).filter((t) => !(SKILLS as readonly string[]).includes(t)));
   const [targetCompanies, setTargetCompanies] = useState<string[]>(initial.targetCompanies ?? []);
   // --- connecting ---
-  const [convoTopics, setConvoTopics] = useState<string[]>(initial.convoTopics ?? []);
-  const [offerHelp, setOfferHelp] = useState<string[]>(initial.offerHelp ?? []);
-  const [wantHelp, setWantHelp] = useState<string[]>(initial.wantHelp ?? []);
+  const [convoTopics, setConvoTopics] = useState<string[]>(inList(initial.convoTopics, CONVO_TOPICS));
+  const [offerHelp, setOfferHelp] = useState<string[]>(inList(initial.offerHelp, HELP_TOPICS));
+  const [wantHelp, setWantHelp] = useState<string[]>(inList(initial.wantHelp, HELP_TOPICS));
   const [conversationStarter, setConversationStarter] = useState(initial.conversationStarter ?? "");
-  const [availability, setAvailability] = useState<string | null>(initial.availability || null);
   const [personality, setPersonality] = useState<Personality>(initial.personality ?? {});
   const [freeTextGoal, setFreeTextGoal] = useState(initial.freeTextGoal ?? "");
   const [localError, setLocalError] = useState<string | null>(null);
@@ -143,7 +152,10 @@ export function AttendeeQuestionnaire({
       contactVisible,
       eventRole,
       currentStatus,
-      disciplines,
+      disciplines: [
+        ...disciplines.filter((d) => d !== "Other"),
+        ...(disciplines.includes("Other") && discOther.trim() ? [discOther.trim()] : []),
+      ],
       organization: organization.trim() || undefined,
       gradDate: isStudent ? (gradDate ?? undefined) : undefined,
       experienceLevel: isStudent || isEarlyCareer ? (experienceLevel ?? undefined) : undefined,
@@ -157,7 +169,6 @@ export function AttendeeQuestionnaire({
       offerHelp,
       wantHelp,
       conversationStarter: conversationStarter.trim() || undefined,
-      availability: availability ?? undefined,
       personality: Object.keys(personality).length > 0 ? personality : undefined,
       freeTextGoal,
     });
@@ -197,7 +208,12 @@ export function AttendeeQuestionnaire({
         </div>
       </Field>
       <Field label="What do you work on / study?" hint="Pick up to 3.">
-        <CheckboxGroup options={DISCIPLINES} value={disciplines} onChange={setDisciplines} max={3} />
+        <div className="space-y-2">
+          <CheckboxGroup options={[...DISCIPLINES, "Other"] as readonly string[]} value={disciplines} onChange={setDisciplines} max={4} />
+          {disciplines.includes("Other") && (
+            <TextInput value={discOther} onChange={(e) => setDiscOther(e.target.value)} placeholder="Tell us what you work on" maxLength={80} required />
+          )}
+        </div>
       </Field>
       <Field label="University or company" hint="Optional.">
         <TextInput value={organization} onChange={(e) => setOrganization(e.target.value)} maxLength={160} placeholder="e.g. UT Dallas, Stripe" />
@@ -253,9 +269,6 @@ export function AttendeeQuestionnaire({
       </Field>
       <Field label={'"I\'m always happy to talk about…"'} hint="Finish the sentence. May be shown to your matches as an icebreaker.">
         <TextInput value={conversationStarter} onChange={(e) => setConversationStarter(e.target.value)} maxLength={200} placeholder="e.g. agent evals, my hackathon disasters, transitioning from bio to CS" />
-      </Field>
-      <Field label="Best time for a coffee chat?">
-        <RadioGroup options={AVAILABILITY} value={availability as (typeof AVAILABILITY)[number] | null} onChange={(v) => setAvailability(v)} />
       </Field>
       <Field label="How you work (optional)" hint="Slide only the ones you have an opinion on; helps match kindred spirits.">
         <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">

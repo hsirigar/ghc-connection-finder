@@ -146,26 +146,9 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
         </form>
       )}
 
-      {/* Per-event debrief */}
-      {summary && summary.total > 0 && (
-        <section className="rounded-xl border border-stone-200 bg-white p-5 space-y-2">
-          <h2 className="font-semibold">GHC 26 so far</h2>
-          <div className="flex flex-wrap gap-2 text-sm">
-            {Object.entries(summary.roleCounts).map(([r, n]) => (
-              <span key={r} className="rounded-full bg-purple-100 text-purple-800 px-3 py-1">
-                {n} {r}
-                {n > 1 ? "s" : ""}
-              </span>
-            ))}
-            <span className="rounded-full bg-amber-100 text-amber-800 px-3 py-1">{summary.notFollowedUp} not yet followed up</span>
-          </div>
-          {summary.narrative && <p className="text-sm text-stone-600">{summary.narrative}</p>}
-        </section>
-      )}
-
       {/* Follow-ups */}
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">To follow up ({followUps.length})</h2>
+      <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
+        <h2 className="text-lg font-semibold text-amber-900">✅ To follow up ({followUps.length})</h2>
         {followUps.length === 0 ? (
           <p className="text-sm text-stone-500">Nothing pending. Add notes on people you meet and follow-ups appear here.</p>
         ) : (
@@ -198,9 +181,27 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
         )}
       </section>
 
+      {/* Per-event debrief */}
+      {summary && summary.total > 0 && (
+        <section className="rounded-xl border border-stone-200 bg-white p-5 space-y-2">
+          <h2 className="font-semibold text-stone-700">📊 GHC 26 so far</h2>
+          <div className="flex flex-wrap gap-2 text-sm">
+            {Object.entries(summary.roleCounts).map(([r, n]) => (
+              <span key={r} className="rounded-full bg-purple-100 text-purple-800 px-3 py-1">
+                {n} {r}
+                {n > 1 ? "s" : ""}
+              </span>
+            ))}
+            <span className="rounded-full bg-amber-100 text-amber-800 px-3 py-1">{summary.notFollowedUp} not yet followed up</span>
+          </div>
+          {summary.narrative && <p className="text-sm text-stone-600">{summary.narrative}</p>}
+        </section>
+      )}
+
+
       {/* People list + search */}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">People ({contacts.length})</h2>
+        <h2 className="text-lg font-semibold">👥 People ({contacts.length})</h2>
         <form onSubmit={runSearch} className="flex gap-2">
           <input
             className={inputClass}

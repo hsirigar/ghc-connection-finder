@@ -116,10 +116,28 @@ export function CardActions(info: CardInfo) {
     setBusy(true);
     try {
       const url = await drawCardImage({ ...info });
+      const fileName = `${info.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-ghc-card.png`;
+
+      // Mobile-first: the Web Share API opens the native share sheet, whose
+      // "Save Image" lands in the photo gallery (a bare <a download> on iOS
+      // Safari often does nothing). Desktop and unsupported browsers fall
+      // back to a normal download.
+      try {
+        const blob = await (await fetch(url)).blob();
+        const file = new File([blob], fileName, { type: "image/png" });
+        if (navigator.canShare?.({ files: [file] })) {
+          await navigator.share({ files: [file], title: `${info.name} - GHC card` });
+          return;
+        }
+      } catch {
+        // user cancelled the share sheet or sharing unavailable; fall through
+      }
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${info.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-ghc-card.png`;
+      a.download = fileName;
+      document.body.appendChild(a);
       a.click();
+      a.remove();
     } finally {
       setBusy(false);
     }
