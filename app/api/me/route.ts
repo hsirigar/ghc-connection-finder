@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { jsonError, zodMessage } from "@/lib/api";
+import { attendeeColumnsFromInput } from "@/lib/attendeeData";
 import { computeMatchesForAttendee } from "@/lib/matching";
-import { toJson } from "@/lib/serialize";
 import { attendeeEditSchema } from "@/lib/validation";
 
 // Self-service endpoints for an attendee's own profile. Possession of the
@@ -28,6 +28,20 @@ export async function GET(req: Request) {
     rolesSeeking: a.rolesSeeking ? JSON.parse(a.rolesSeeking) : [],
     skillsToHighlight: a.skillsToHighlight ? JSON.parse(a.skillsToHighlight) : [],
     freeTextExtra: a.freeTextExtra ?? "",
+    currentStatus: a.currentStatus ?? "",
+    disciplines: JSON.parse(a.disciplines),
+    organization: a.organization ?? "",
+    gradDate: a.gradDate ?? "",
+    experienceLevel: a.experienceLevel ?? "",
+    successLooks: JSON.parse(a.successLooks),
+    dreamHour: a.dreamHour ?? "",
+    targetCompanies: JSON.parse(a.targetCompanies),
+    convoTopics: JSON.parse(a.convoTopics),
+    offerHelp: JSON.parse(a.offerHelp),
+    wantHelp: JSON.parse(a.wantHelp),
+    conversationStarter: a.conversationStarter ?? "",
+    availability: a.availability ?? "",
+    personality: a.personality ? JSON.parse(a.personality) : {},
   });
 }
 
@@ -49,25 +63,9 @@ export async function PUT(req: Request) {
   if (!parsed.success) return jsonError(400, zodMessage(parsed.error));
   const a = parsed.data;
 
-  await prisma.attendee.update({
-    where: { id: attendee.id },
-    data: {
-      name: a.name,
-      linkedinUrl: a.linkedinUrl,
-      contactVisible: a.contactVisible,
-      roleType: a.roleType ?? null,
-      eventRole: a.eventRole,
-      careerStage: a.careerStage ?? null,
-      topicsOfInterest: toJson(a.topicsOfInterest),
-      goals: toJson(a.goals),
-      freeTextGoal: a.freeTextGoal,
-      rolesSeeking: a.rolesSeeking ? toJson(a.rolesSeeking) : null,
-      skillsToHighlight: a.skillsToHighlight ? toJson(a.skillsToHighlight) : null,
-      targetSeniority: a.targetSeniority ?? null,
-      freeTextExtra: a.freeTextExtra ?? null,
-      embedding: null, // answers changed -> re-embed and re-match
-    },
-  });
+  // Shared column mapping incl. server-side derivations (lib/attendeeData.ts);
+  // sets embedding null so answers re-embed and re-match.
+  await prisma.attendee.update({ where: { id: attendee.id }, data: attendeeColumnsFromInput(a) });
   await computeMatchesForAttendee(attendee.id).catch((e) => console.error("[matching]", e));
 
   return NextResponse.json({ ok: true, message: "Answers updated. Your matches have been refreshed." });

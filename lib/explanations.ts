@@ -78,20 +78,52 @@ export function speakerWhy(a: Attendee, sp: Speaker & { sessions: Session[] }): 
   return `${who ? `${who}. ` : ""}${talk ? `Their session "${talk}" is` : "Their speaking profile is"} the nearest in the lineup to what you said you're targeting.`;
 }
 
+// dreamHour persona -> current statuses that embody it, for "they're exactly
+// who you said you'd spend an hour with".
+const DREAM_HOUR_STATUS: Record<string, (status: string) => boolean> = {
+  "a recruiter": (s) => s.includes("recruiter"),
+  "a senior engineer": (s) => s.includes("senior") || s.includes("manager"),
+  "a founder": (s) => s.includes("founder"),
+  "a professor / researcher": (s) => s.includes("professor") || s.includes("academic") || s.includes("phd"),
+  "a product leader": (s) => s.includes("manager") || s.includes("director"),
+  "a student like me": (s) => s.includes("student") || s.includes("grad"),
+};
+
 export function personWhy(a: Attendee, b: Attendee): { why: string; icebreaker: string } {
-  // Privacy rule: another attendee's questionnaire answers are never shown.
-  // The only thing an explanation may reference is what the two people SHARE
-  // (which the viewer, by definition, already knows about themselves).
+  // Privacy rule: another attendee's questionnaire answers are never shown,
+  // EXCEPT fields whose forms say they're shared with matches: what they can
+  // help with (offerHelp) and their conversation starter. Everything else may
+  // only be referenced as an overlap the viewer already knows about themselves.
   const sharedTopics = overlap(fromJson(b.topicsOfInterest), fromJson(a.topicsOfInterest));
   const sharedGoals = overlap(fromJson(b.goals), fromJson(a.goals));
+  const theyCanHelpMe = overlap(fromJson(b.offerHelp), fromJson(a.wantHelp));
+  const iCanHelpThem = overlap(fromJson(b.wantHelp), fromJson(a.offerHelp));
+  const sharedConvo = overlap(fromJson(b.convoTopics), fromJson(a.convoTopics));
+  const sameSlot =
+    a.availability && b.availability && a.availability === b.availability && !a.availability.toLowerCase().includes("no preference");
+  const dreamMatch =
+    a.dreamHour && b.currentStatus && DREAM_HOUR_STATUS[a.dreamHour.toLowerCase()]?.(b.currentStatus.toLowerCase());
+
   const whyParts: string[] = [];
-  if (sharedTopics.length > 0) whyParts.push(`you share an interest in ${listOut(sharedTopics)}`);
-  if (sharedGoals.length > 0) whyParts.push(`you're both at GHC for ${listOut(sharedGoals.map((g) => g.replace("_", " ")), 2)}`);
-  const why = whyParts.length > 0 ? `${whyParts.join(", and ")}.` : `Your questionnaire answers overlap strongly with theirs.`;
-  const icebreaker =
-    sharedTopics.length > 0
-      ? `"I'm also into ${sharedTopics[0]}. What are you hoping to find on that at GHC?"`
-      : `"What's the one thing you want to walk away from GHC with?"`;
+  if (dreamMatch) whyParts.push(`they're ${a.dreamHour!.toLowerCase()}, exactly who you said you'd spend an hour with`);
+  if (theyCanHelpMe.length > 0) whyParts.push(`they offer ${listOut(theyCanHelpMe, 2)}, which you asked for`);
+  if (iCanHelpThem.length > 0) whyParts.push(`you could help them with ${listOut(iCanHelpThem, 2)}`);
+  if (sharedTopics.length > 0) whyParts.push(`you share an interest in ${listOut(sharedTopics, 2)}`);
+  if (sharedGoals.length > 0 && whyParts.length < 3)
+    whyParts.push(`you're both at GHC for ${listOut(sharedGoals.map((g) => g.replace(/_/g, " ")), 2)}`);
+  if (sameSlot && whyParts.length < 3) whyParts.push(`you both prefer ${a.availability!.toLowerCase()} coffee chats`);
+
+  const why =
+    whyParts.length > 0 ? `${whyParts.slice(0, 3).join("; ")}.` : `Your questionnaire answers overlap strongly with theirs.`;
+
+  // Icebreaker: their stated conversation starter beats anything we invent.
+  const icebreaker = b.conversationStarter
+    ? `They said they're always happy to talk about ${b.conversationStarter.replace(/\.$/, "")}. Start there.`
+    : sharedConvo.length > 0
+      ? `"I also wanted to talk about ${sharedConvo[0].toLowerCase()} with someone here. Got a minute?"`
+      : sharedTopics.length > 0
+        ? `"I'm also into ${sharedTopics[0]}. What are you hoping to find on that at GHC?"`
+        : `"What's the one thing you want to walk away from GHC with?"`;
   return { why: why.charAt(0).toUpperCase() + why.slice(1), icebreaker };
 }
 

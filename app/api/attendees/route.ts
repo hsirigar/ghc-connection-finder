@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { isLocalhost, jsonError, zodMessage } from "@/lib/api";
+import { attendeeColumnsFromInput } from "@/lib/attendeeData";
 import { checkAndLogSubmission } from "@/lib/ratelimit";
-import { toJson } from "@/lib/serialize";
 import { track } from "@/lib/track";
 import { attendeeSchema } from "@/lib/validation";
 import { issueVerification } from "@/lib/verification";
@@ -22,23 +22,8 @@ export async function POST(req: Request) {
   const rl = await checkAndLogSubmission(req, a.realEmail, "attendee");
   if (!rl.allowed) return jsonError(429, rl.reason!);
 
-  const data = {
-    name: a.name,
-    linkedinUrl: a.linkedinUrl,
-    contactVisible: a.contactVisible,
-    roleType: a.roleType ?? null,
-    eventRole: a.eventRole,
-    careerStage: a.careerStage ?? null,
-    topicsOfInterest: toJson(a.topicsOfInterest),
-    goals: toJson(a.goals),
-    freeTextGoal: a.freeTextGoal,
-    rolesSeeking: a.rolesSeeking ? toJson(a.rolesSeeking) : null,
-    skillsToHighlight: a.skillsToHighlight ? toJson(a.skillsToHighlight) : null,
-    targetSeniority: a.targetSeniority ?? null,
-    freeTextExtra: a.freeTextExtra ?? null,
-    // Profile text changed (or is new) -> embedding must be recomputed.
-    embedding: null,
-  };
+  // Shared column mapping incl. server-side derivations (lib/attendeeData.ts).
+  const data = attendeeColumnsFromInput(a);
 
   // Re-submission with the same email updates the existing profile instead of
   // creating a duplicate (also resets verification, since content changed).

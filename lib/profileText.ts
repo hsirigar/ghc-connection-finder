@@ -23,14 +23,21 @@ function labeled(label: string, values: string[]): string {
 
 export function attendeeEmbeddingText(a: Attendee): string {
   const parts = [
-    a.roleType ? (ROLE_LABELS[a.roleType] ?? a.roleType) : "",
+    a.currentStatus ?? (a.roleType ? (ROLE_LABELS[a.roleType] ?? a.roleType) : ""),
+    labeled("Works on", fromJson(a.disciplines)),
+    a.organization ? `At ${a.organization}` : "",
     a.careerStage ?? "",
-    labeled("Goals", fromJson(a.goals).map((g) => g.replace(/_/g, " "))),
+    a.experienceLevel ?? "",
+    labeled("Looking for", fromJson(a.goals).map((g) => g.replace(/_/g, " "))),
+    labeled("Success would be", fromJson(a.successLooks)),
     labeled("Interested in", fromJson(a.topicsOfInterest)),
-    a.freeTextGoal,
-    labeled("Seeking roles", fromJson(a.rolesSeeking).map((r) => r.replace(/_/g, " "))),
     labeled("Skills", fromJson(a.skillsToHighlight)),
-    a.targetSeniority ?? "",
+    labeled("Companies of interest", fromJson(a.targetCompanies)),
+    labeled("Wants to talk about", fromJson(a.convoTopics)),
+    labeled("Can help others with", fromJson(a.offerHelp)),
+    labeled("Wants help with", fromJson(a.wantHelp)),
+    a.conversationStarter ? `Happy to talk about ${a.conversationStarter}` : "",
+    a.freeTextGoal,
     a.freeTextExtra ?? "",
   ];
   return parts.filter(Boolean).join(". ");

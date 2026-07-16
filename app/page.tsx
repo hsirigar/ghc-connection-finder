@@ -37,13 +37,23 @@ export default function Home() {
           <p className="text-sm text-stone-600">Claim your listing or add yourself so attendees can find you.</p>
         </Link>
         <Link
-          href="/company"
+          href="/other"
           className="rounded-xl border border-stone-200 bg-white p-6 shadow-sm hover:border-purple-400 hover:shadow transition"
         >
-          <h2 className="font-semibold text-lg mb-1">My company is recruiting at GHC</h2>
-          <p className="text-sm text-stone-600">List your roles so the right candidates come prepared.</p>
+          <h2 className="font-semibold text-lg mb-1">I&apos;m something else</h2>
+          <p className="text-sm text-stone-600">
+            Volunteer, booth staff, press, faculty… get a QR card and keep track of everyone you meet.
+          </p>
         </Link>
       </section>
+
+      <p className="text-center text-xs text-stone-500">
+        Recruiting at GHC?{" "}
+        <Link href="/company" className="text-purple-800 underline">
+          List your company&apos;s roles
+        </Link>{" "}
+        so matched candidates come prepared.
+      </p>
 
       <section className="rounded-2xl bg-gradient-to-r from-purple-700 to-fuchsia-600 p-8 text-center text-white shadow-lg">
         <h2 className="text-2xl font-bold">In a hurry? Skip the questionnaire.</h2>

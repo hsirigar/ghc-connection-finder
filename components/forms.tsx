@@ -50,24 +50,48 @@ export function TagInput({ value, onChange, placeholder }: { value: string[]; on
   );
 }
 
-export function CheckboxGroup<T extends string>({ options, value, onChange, labels }: { options: readonly T[]; value: T[]; onChange: (v: T[]) => void; labels?: Partial<Record<T, string>> }) {
+export function CheckboxGroup<T extends string>({ options, value, onChange, labels, max }: { options: readonly T[]; value: T[]; onChange: (v: T[]) => void; labels?: Partial<Record<T, string>>; max?: number }) {
   return (
     <div className="flex flex-wrap gap-2">
       {options.map((opt) => {
         const checked = value.includes(opt);
+        const capped = !checked && max !== undefined && value.length >= max;
         return (
           <button
             type="button"
             key={opt}
+            disabled={capped}
             onClick={() => onChange(checked ? value.filter((v) => v !== opt) : [...value, opt])}
             className={`rounded-full border px-3 py-1 text-sm transition ${
-              checked ? "border-purple-600 bg-purple-600 text-white" : "border-stone-300 bg-white text-stone-700 hover:border-purple-400"
+              checked
+                ? "border-purple-600 bg-purple-600 text-white"
+                : capped
+                  ? "border-stone-200 bg-stone-50 text-stone-300"
+                  : "border-stone-300 bg-white text-stone-700 hover:border-purple-400"
             }`}
           >
             {labels?.[opt] ?? opt.replace(/_/g, " ")}
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/** A left↔right personality slider; unset until touched. */
+export function AxisSlider({ left, right, value, onChange }: { left: string; right: string; value: number | undefined; onChange: (v: number) => void }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className={`w-24 text-right text-xs ${value !== undefined && value < 50 ? "font-semibold text-purple-800" : "text-stone-500"}`}>{left}</span>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        value={value ?? 50}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="flex-1 accent-purple-700"
+      />
+      <span className={`w-24 text-xs ${value !== undefined && value > 50 ? "font-semibold text-purple-800" : "text-stone-500"}`}>{right}</span>
     </div>
   );
 }

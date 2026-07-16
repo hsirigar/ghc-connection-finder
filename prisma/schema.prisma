@@ -29,8 +29,26 @@ model Attendee {
   // SQLite has no array type; tag arrays are stored as JSON strings and
   // (de)serialized in lib/serialize.ts.
   topicsOfInterest String @default("[]") @map("topics_of_interest")
+  // Stores the "looking for at GHC" selections (richer successor of the
+  // original goals list; same column so overlap logic keeps working).
   goals            String @default("[]")
   freeTextGoal     String @default("") @map("free_text_goal")
+
+  // --- Rich questionnaire (July 2026 redesign; see lib/questionnaire.ts) ---
+  currentStatus       String? @map("current_status") // chip or "Other: <text>"
+  disciplines         String  @default("[]") // JSON array, up to 3
+  organization        String? // university/company name, free text
+  gradDate            String? @map("grad_date") // students only
+  experienceLevel     String? @map("experience_level") // students/new grads only
+  successLooks        String  @default("[]") @map("success_looks") // top 3 "what makes GHC a success"
+  dreamHour           String? @map("dream_hour") // "one hour with anyone" persona
+  targetCompanies     String  @default("[]") @map("target_companies") // JSON array
+  convoTopics         String  @default("[]") @map("convo_topics") // JSON array
+  offerHelp           String  @default("[]") @map("offer_help") // "people can ask me for" (shareable with matches)
+  wantHelp            String  @default("[]") @map("want_help") // "I'd like help with" (used for reciprocal pairing)
+  conversationStarter String? @map("conversation_starter") // "always happy to talk about…" (may be shown to matches)
+  availability        String? // coffee-chat time preference
+  personality         String? // JSON {tp,ri,ss,ie} 0-100 sliders, optional
   // Student/career-switcher branch fields (spec §3), null for others.
   rolesSeeking      String? @map("roles_seeking") // JSON array
   skillsToHighlight String? @map("skills_to_highlight") // JSON array

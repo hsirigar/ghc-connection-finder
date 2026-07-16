@@ -8,6 +8,7 @@ import {
   sessionEmbeddingText,
   speakerEmbeddingText,
 } from "./profileText";
+import { seekingJob } from "./questionnaire";
 import { bytesToEmbedding, embeddingToBytes, fromJson } from "./serialize";
 import { visibleCompanyWhere, visibleSpeakerWhere } from "./visibility";
 
@@ -94,7 +95,10 @@ export async function computeMatchesForAttendee(attendeeId: string): Promise<voi
   // --- Candidate pools with hard filters applied in the query (spec §4/§5) ---
   const [speakers, allCompanies, people] = await Promise.all([
     prisma.speaker.findMany({ where: visibleSpeakerWhere, include: { sessions: true } }),
-    me.roleType === "student" || me.roleType === "career_switcher"
+    // Company matches go to anyone actively job-seeking: the rich
+    // questionnaire's "looking for" chips are the primary signal, with the
+    // legacy student/career-switcher rule as fallback for old profiles.
+    seekingJob(fromJson(me.goals)) || me.roleType === "student" || me.roleType === "career_switcher"
       ? prisma.company.findMany({ where: visibleCompanyWhere })
       : Promise.resolve([]),
     // People matches require contact_visible on BOTH sides (spec §5).
@@ -132,12 +136,42 @@ export async function computeMatchesForAttendee(attendeeId: string): Promise<voi
     ({ item, percent }) => ({ sessionId: item.id, speakerId: item.speakerId, percent, why: sessionWhy(me, item) })
   );
 
-  const personMatches: PersonMatch[] = scored(people, (p) => bytesToEmbedding(p.embedding)).map(
-    ({ item, percent }) => {
-      const { why, icebreaker } = personWhy(me, item);
-      return { attendeeId: item.id, percent, why, icebreaker };
+  // People matching adds two signals on top of content similarity:
+  //  - reciprocal help: their "can help with" intersects my "want help with"
+  //    (and vice versa) - the strongest reason two strangers should meet
+  //  - personality-slider closeness (optional question, small nudge)
+  const norm = (xs: string[]) => new Set(xs.map((x) => x.trim().toLowerCase()));
+  const myWant = norm(fromJson(me.wantHelp));
+  const myOffer = norm(fromJson(me.offerHelp));
+  const myPers = me.personality ? (JSON.parse(me.personality) as Record<string, number>) : null;
+  const personBonus = (p: (typeof people)[number]) => {
+    let bonus = 0;
+    const theirOffer = norm(fromJson(p.offerHelp));
+    const theirWant = norm(fromJson(p.wantHelp));
+    if ([...myWant].some((x) => theirOffer.has(x))) bonus += 4;
+    if ([...myOffer].some((x) => theirWant.has(x))) bonus += 4;
+    if (myPers && p.personality) {
+      const theirs = JSON.parse(p.personality) as Record<string, number>;
+      const axes = Object.keys(myPers).filter((k) => typeof theirs[k] === "number");
+      if (axes.length > 0) {
+        const avgDiff = axes.reduce((sum, k) => sum + Math.abs(myPers[k]! - theirs[k]!), 0) / axes.length;
+        bonus += Math.round(4 * (1 - avgDiff / 100));
+      }
     }
-  );
+    return bonus;
+  };
+  const personMatches: PersonMatch[] = people
+    .map((p) => {
+      const v = bytesToEmbedding(p.embedding);
+      const base = v ? toMatchPercent(cosine(myVec, v)) : 0;
+      return { p, percent: base > 0 ? Math.min(100, base + personBonus(p)) : 0 };
+    })
+    .filter((x) => x.percent >= threshold)
+    .sort((a, b) => b.percent - a.percent)
+    .map(({ p, percent }) => {
+      const { why, icebreaker } = personWhy(me, p);
+      return { attendeeId: p.id, percent, why, icebreaker };
+    });
 
   const companyMatches: CompanyMatch[] = scored(companies, (c) =>
     seniorityCompatible(me, fromJson(c.seniorityLevels)) ? bytesToEmbedding(c.embedding) : null

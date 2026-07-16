@@ -55,41 +55,62 @@ export const sessionTypes = ["talk", "workshop", "panel"] as const;
 export const rolesSeekingOptions = ["internship", "new_grad", "other"] as const;
 export const seniorityOptions = ["intern", "new_grad", "1-3_yrs", "senior", "other"] as const;
 
+// Larger cap for chip lists (interest/skill chips + custom additions).
+const chipArray = z
+  .array(freeText(80))
+  .max(40)
+  .transform((a) => [...new Set(a.map((t) => t.trim()).filter(Boolean))]);
+
 const attendeeEditableFields = {
   name: freeText(120).pipe(z.string().min(1, "Name is required")),
   linkedinUrl,
   contactVisible: z.boolean().default(false),
-  // Career stage (drives the student matching branch). Optional at signup:
-  // card-first users provide it later on their profile.
+  // Legacy career stage; derived server-side from currentStatus when present.
   roleType: z.enum(roleTypes).optional(),
   // What they are at the event: "attendee" | "speaker" | free text for other.
   // Mandatory on new submissions; forms enforce non-empty for "other".
   eventRole: freeText(80).pipe(z.string().min(1, "Tell us if you're an attendee, speaker, or other")),
   careerStage: freeText(120).optional(),
-  topicsOfInterest: tagArray.default([]),
-  goals: z.array(z.enum(goalOptions)).max(6).default([]),
+  topicsOfInterest: chipArray.default([]),
+  // "Looking for at GHC" chips (successor of the original goals list; stored
+  // in the goals column so overlap logic keeps working).
+  goals: chipArray.default([]),
   freeTextGoal: freeText(2000).default(""),
-  // Student / career-switcher branch (spec §3)
+  // Legacy branch fields (rolesSeeking is now derived from goals).
   rolesSeeking: z.array(z.enum(rolesSeekingOptions)).max(3).optional(),
-  skillsToHighlight: tagArray.optional(),
+  skillsToHighlight: chipArray.optional(),
   targetSeniority: freeText(120).optional(),
   freeTextExtra: freeText(2000).optional(),
+  // --- Rich questionnaire (all optional at the API level; the attendee form
+  // enforces the required ones client-side so card-first signups stay tiny) ---
+  currentStatus: freeText(80).optional(),
+  disciplines: chipArray.optional(),
+  organization: freeText(160).optional(),
+  gradDate: freeText(40).optional(),
+  experienceLevel: freeText(60).optional(),
+  successLooks: chipArray.optional(),
+  dreamHour: freeText(60).optional(),
+  targetCompanies: chipArray.optional(),
+  convoTopics: chipArray.optional(),
+  offerHelp: chipArray.optional(),
+  wantHelp: chipArray.optional(),
+  conversationStarter: freeText(200).optional(),
+  availability: freeText(40).optional(),
+  // 0-100 slider per personality axis, all axes optional.
+  personality: z
+    .object({ tp: z.number().min(0).max(100).optional(), ri: z.number().min(0).max(100).optional(), ss: z.number().min(0).max(100).optional(), ie: z.number().min(0).max(100).optional() })
+    .optional(),
 };
 
-// Branch fields only apply to students/career-switchers; drop them silently
-// for other role types rather than erroring.
-function clearBranchFields<T extends { roleType?: string; rolesSeeking?: unknown; skillsToHighlight?: unknown; targetSeniority?: unknown; freeTextExtra?: unknown }>(a: T): T {
-  if (a.roleType !== "student" && a.roleType !== "career_switcher") {
-    return { ...a, rolesSeeking: undefined, skillsToHighlight: undefined, targetSeniority: undefined, freeTextExtra: undefined };
-  }
-  return a;
-}
+// (The old clear-branch-fields transform is gone: in the rich questionnaire
+// skills/interests apply to everyone, and rolesSeeking is derived server-side
+// from "looking for" in lib/attendeeData.ts.)
 
-export const attendeeSchema = z.object({ ...attendeeEditableFields, realEmail: email }).transform(clearBranchFields);
+export const attendeeSchema = z.object({ ...attendeeEditableFields, realEmail: email });
 
 // Answer edits after signup: everything except the email, which is the
 // verified identity anchor (changing it means a fresh signup).
-export const attendeeEditSchema = z.object(attendeeEditableFields).transform(clearBranchFields);
+export const attendeeEditSchema = z.object(attendeeEditableFields);
 
 export const speakerSchema = z.object({
   name: freeText(120).pipe(z.string().min(1, "Name is required")),
