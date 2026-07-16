@@ -18,7 +18,8 @@ type Structured = {
 } | null;
 type Interaction = { id: string; kind: string; rawText: string; structured: Structured; createdAt: string };
 type FollowUp = { id: string; reason: string; channel: string; draftMessage: string; dueAt: string | null; status: string };
-type Contact = { id: string; name: string; company: string | null; roleLabel: string | null; linkedinUrl: string | null; eventName: string; bio: string | null; recallSummary: string | null };
+type Contact = { id: string; name: string; company: string | null; roleLabel: string | null; linkedinUrl: string | null; eventName: string; bio: string | null; recallSummary: string | null; report: string | null };
+type ChatMsg = { role: "user" | "assistant"; content: string };
 
 export default function ContactDetail({ params }: { params: Promise<{ token: string; contactId: string }> }) {
   const { token, contactId } = use(params);
@@ -37,6 +38,11 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
   const [prepBusy, setPrepBusy] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfMsg, setPdfMsg] = useState<string | null>(null);
+  const [report, setReport] = useState<string | null>(null);
+  const [reportBusy, setReportBusy] = useState(false);
+  const [chat, setChat] = useState<ChatMsg[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [chatBusy, setChatBusy] = useState(false);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -51,6 +57,7 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
       setInteractions(d.interactions);
       setFollowUps(d.followUps);
       setRecall(d.contact.recallSummary);
+      setReport(d.contact.report);
       setBio(d.contact.bio ?? "");
       setState("ok");
     })();
@@ -68,8 +75,35 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
     if (res.ok) {
       setNote("");
       setRecall(null);
+      setReport(null);
       setReload((r) => r + 1);
     }
+  }
+
+  async function getReport() {
+    setReportBusy(true);
+    const res = await fetch(`/api/people/${contactId}/report?token=${encodeURIComponent(token)}`, { method: "POST" });
+    const d = await res.json();
+    setReportBusy(false);
+    if (res.ok) setReport(d.report);
+  }
+
+  async function sendChat(e: React.FormEvent) {
+    e.preventDefault();
+    const q = chatInput.trim();
+    if (!q || chatBusy) return;
+    const next: ChatMsg[] = [...chat, { role: "user", content: q }];
+    setChat(next);
+    setChatInput("");
+    setChatBusy(true);
+    const res = await fetch(`/api/people/${contactId}/chat?token=${encodeURIComponent(token)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: next }),
+    });
+    const d = await res.json();
+    setChatBusy(false);
+    setChat([...next, { role: "assistant", content: res.ok ? d.reply : d.error ?? "Something went wrong." }]);
   }
 
   async function getRecall() {
@@ -90,6 +124,7 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
     setPdfBusy(false);
     if (res.ok) {
       setBio(d.text);
+      setReport(null);
       setPdfMsg("Imported from PDF. Review below, then get talking points.");
     } else {
       setPdfMsg(d.error);
@@ -167,6 +202,61 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
         ) : (
           <p className="text-xs text-stone-500">A memory-refresher and conversation opener, generated from your notes. Add a note first.</p>
         )}
+      </section>
+
+      {/* Organized report */}
+      <section className="rounded-xl border border-stone-200 bg-white p-4 space-y-2">
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold text-sm">Full report</h2>
+          <button
+            onClick={getReport}
+            disabled={reportBusy}
+            className="text-xs text-purple-800 underline disabled:opacity-40"
+          >
+            {reportBusy ? "assembling…" : report ? "refresh" : "generate"}
+          </button>
+        </div>
+        {report ? (
+          <pre className="whitespace-pre-wrap font-sans text-sm text-stone-700">{report}</pre>
+        ) : (
+          <p className="text-xs text-stone-500">
+            One organized document from everything you have on them: background, what you discussed (with dates),
+            commitments, and a suggested next step.
+          </p>
+        )}
+      </section>
+
+      {/* Ask about this person */}
+      <section className="rounded-xl border border-stone-200 bg-white p-4 space-y-3">
+        <h2 className="font-semibold text-sm">Ask about {contact.name.split(" ")[0]}</h2>
+        {chat.length === 0 && (
+          <p className="text-xs text-stone-500">
+            Ask anything answerable from your notes: &quot;what did she ask me to do?&quot;, &quot;how long since we
+            talked?&quot;, &quot;what should I lead with next time?&quot;
+          </p>
+        )}
+        {chat.length > 0 && (
+          <div className="space-y-2 max-h-80 overflow-y-auto">
+            {chat.map((m, i) => (
+              <div key={i} className={`rounded-lg px-3 py-2 text-sm ${m.role === "user" ? "bg-purple-50 border border-purple-100 ml-8" : "bg-stone-50 border border-stone-100 mr-8"}`}>
+                {m.content}
+              </div>
+            ))}
+            {chatBusy && <p className="text-xs text-stone-400 mr-8">thinking…</p>}
+          </div>
+        )}
+        <form onSubmit={sendChat} className="flex gap-2">
+          <input
+            className={inputClass}
+            value={chatInput}
+            onChange={(e) => setChatInput(e.target.value)}
+            maxLength={2000}
+            placeholder="Ask a question…"
+          />
+          <button disabled={chatBusy || !chatInput.trim()} className="shrink-0 rounded-lg bg-purple-700 px-4 text-sm text-white disabled:opacity-50">
+            Ask
+          </button>
+        </form>
       </section>
 
       {/* Add a note */}
@@ -248,7 +338,7 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
           </label>
           {pdfMsg && <span className="text-xs text-stone-500">{pdfMsg}</span>}
         </div>
-        <textarea className={inputClass} rows={4} value={bio} onChange={(e) => setBio(e.target.value)} maxLength={8000} placeholder="…or paste a bio / notes about their background" />
+        <textarea className={inputClass} rows={4} value={bio} onChange={(e) => setBio(e.target.value)} maxLength={100000} placeholder="…or paste a bio / notes about their background" />
         <button onClick={getPrep} disabled={prepBusy || !bio.trim()} className="rounded-lg border border-purple-300 bg-white px-4 py-2 text-sm font-medium text-purple-800 hover:border-purple-500 disabled:opacity-50">
           {prepBusy ? "thinking…" : "Get talking points"}
         </button>

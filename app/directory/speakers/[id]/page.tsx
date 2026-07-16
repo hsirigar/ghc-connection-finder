@@ -5,6 +5,7 @@ import { publicSpeaker } from "@/lib/publicShape";
 import { visibleSpeakerWhere } from "@/lib/visibility";
 import { ExternalLinks, ProfileSection, ProfileShell, TagRow } from "@/components/ProfilePage";
 import { AddToPlan } from "@/components/planner";
+import { MetButton } from "@/components/MetButton";
 
 export const dynamic = "force-dynamic";
 
@@ -23,9 +24,10 @@ export default async function SpeakerDetail({ params }: { params: Promise<{ id: 
       subtitle={[s.title, s.company].filter(Boolean).join(" · ")}
       badge={`${s.sessions.length} session${s.sessions.length === 1 ? "" : "s"}`}
     >
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <ExternalLinks links={[{ label: "LinkedIn", href: s.linkedinUrl }]} />
         <AddToPlan entityType="speaker" entityId={s.id} small />
+        <MetButton name={s.name} linkedinUrl={s.linkedinUrl} linkedSpeakerId={s.id} />
       </div>
       {!s.linkedinUrl && (
         <p className="text-xs text-stone-500">

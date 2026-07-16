@@ -39,7 +39,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!text) return jsonError(422, "No text found in that PDF.");
 
   // PDF discarded; only the extracted text is kept.
-  await prisma.contact.update({ where: { id }, data: { bio: text } });
+  await prisma.contact.update({ where: { id }, data: { bio: text, recallSummary: null, report: null } });
   track("contact_pdf_imported", {});
   return NextResponse.json({ ok: true, text });
 }

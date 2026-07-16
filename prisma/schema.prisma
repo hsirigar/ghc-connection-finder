@@ -19,7 +19,12 @@ model Attendee {
   realEmail      String   @map("real_email")
   linkedinUrl    String   @map("linkedin_url")
   contactVisible Boolean  @default(false) @map("contact_visible")
-  roleType       String   @map("role_type") // student | early_career | experienced | career_switcher
+  // Career stage, used by matching (student branch). Nullable: card-first
+  // signups don't provide it until they complete their profile.
+  roleType       String?  @map("role_type") // student | early_career | experienced | career_switcher
+  // What they are at the event: "attendee" | "speaker" | free text (for
+  // "other"). Mandatory on new signups; shown on the QR card only for speakers.
+  eventRole      String?  @map("event_role")
   careerStage    String?  @map("career_stage")
   // SQLite has no array type; tag arrays are stored as JSON strings and
   // (de)serialized in lib/serialize.ts.
@@ -77,6 +82,9 @@ model Contact {
   linkedCompanyId  String? @map("linked_company_id")
   // Cached on-demand recall summary; invalidated (nulled) when an interaction is added.
   recallSummary String? @map("recall_summary")
+  // Cached organized full report (bio + all notes, AI-assembled); invalidated
+  // the same way as recallSummary.
+  report        String?
   embedding   Bytes?   // over name+role+notes, for the goal-match priority sort
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")

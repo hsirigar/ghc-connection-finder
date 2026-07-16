@@ -114,20 +114,93 @@ export async function structureNote(
   return groqJson<StructuredNote>(system, user);
 }
 
-/** On-demand memory refresher / conversation opener from the whole history. */
+/** Format a date as "2026-06-20 (25 days ago)" so models can reason about elapsed time. */
+export function datedLabel(d: Date): string {
+  const days = Math.floor((Date.now() - d.getTime()) / 86_400_000);
+  const iso = d.toISOString().slice(0, 10);
+  return days <= 0 ? `${iso} (today)` : days === 1 ? `${iso} (yesterday)` : `${iso} (${days} days ago)`;
+}
+
+/** On-demand memory refresher / conversation opener from the whole history. Notes arrive date-labeled. */
 export async function recallSummary(
   owner: Attendee,
   contactName: string,
   company: string | null,
   role: string | null,
-  notes: string[]
+  datedNotes: string[]
 ): Promise<string | null> {
+  const today = new Date().toISOString().slice(0, 10);
   const system =
     "You write a short memory-refresher so the app owner can pick up a relationship next time they see this person. " +
-    "2-4 sentences: who they are, what was discussed, any open commitments, and one specific conversation opener for next time. " +
+    "2-4 sentences: who they are, what was discussed and when (each note is dated; use the elapsed time, e.g. 'you talked 25 days ago'), any open commitments, and one specific conversation opener for next time. " +
     "Use only the provided notes; do not invent. Write directly to the owner ('you').";
-  const user = `Owner goals: ${ownerGoals(owner) || "(not provided)"}\nPerson: ${contactName}${company ? `, ${company}` : ""}${role ? ` (${role})` : ""}\nNotes (oldest first):\n${notes.map((n, i) => `${i + 1}. ${n}`).join("\n")}`;
+  const user = `Today is ${today}. Owner goals: ${ownerGoals(owner) || "(not provided)"}\nPerson: ${contactName}${company ? `, ${company}` : ""}${role ? ` (${role})` : ""}\nDated notes (oldest first):\n${datedNotes.map((n, i) => `${i + 1}. ${n}`).join("\n")}`;
   return groqText(system, user, 0.4);
+}
+
+/**
+ * Organized full report on a person: everything the owner has on them (bio /
+ * LinkedIn-PDF text, dated notes, commitments, follow-up status) assembled
+ * into one structured plain-text document.
+ */
+export async function fullReport(
+  owner: Attendee,
+  contact: { name: string; company: string | null; roleLabel: string | null; eventName: string; bio: string | null },
+  datedNotes: string[],
+  followUps: { reason: string; status: string; dueAt: Date | null }[]
+): Promise<string | null> {
+  const today = new Date().toISOString().slice(0, 10);
+  const system =
+    "You assemble everything the app owner knows about a person they met at a conference into ONE organized plain-text report. " +
+    "Use these section headings exactly, each on its own line, skipping any section with nothing to say: " +
+    "WHO THEY ARE / BACKGROUND / WHAT YOU'VE DISCUSSED / COMMITMENTS & OPEN LOOPS / SUGGESTED NEXT STEP. " +
+    "Under WHAT YOU'VE DISCUSSED, reference dates and elapsed time (notes are dated). Under SUGGESTED NEXT STEP, be concrete and consider how long it's been. " +
+    "Short lines and dashes for lists. Use only the provided information; never invent. No markdown symbols other than dashes.";
+  const user = [
+    `Today is ${today}.`,
+    `Owner goals: ${ownerGoals(owner) || "(not provided)"}`,
+    `Person: ${contact.name}${contact.company ? `, ${contact.company}` : ""}${contact.roleLabel ? ` (${contact.roleLabel})` : ""}, met at ${contact.eventName}`,
+    contact.bio ? `Background text the owner saved (may be from a LinkedIn PDF):\n${contact.bio.slice(0, 20000)}` : "",
+    datedNotes.length > 0 ? `Dated notes (oldest first):\n${datedNotes.map((n, i) => `${i + 1}. ${n}`).join("\n")}` : "No conversation notes yet.",
+    followUps.length > 0
+      ? `Follow-ups: ${followUps.map((f) => `"${f.reason}" [${f.status}${f.dueAt ? `, due ${f.dueAt.toISOString().slice(0, 10)}` : ""}]`).join("; ")}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  return groqText(system, user, 0.3);
+}
+
+/** Per-contact chatbot: answer the owner's question from their saved data only. */
+export async function chatAboutContact(
+  owner: Attendee,
+  contactContext: string,
+  messages: { role: "user" | "assistant"; content: string }[]
+): Promise<string | null> {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) return null;
+  const today = new Date().toISOString().slice(0, 10);
+  const system =
+    `You answer the app owner's questions about a person they met at a conference, using ONLY the saved information below. ` +
+    `Today is ${today}; notes are dated, so reason about elapsed time when asked (e.g. "you met 25 days ago"). ` +
+    `If the answer isn't in the saved information, say you don't have that in the notes. Be concise and direct.\n\n` +
+    `SAVED INFORMATION:\n${contactContext}\n\nOwner's goals (for advice questions): ${ownerGoals(owner) || "(not provided)"}`;
+  try {
+    const res = await fetch(GROQ_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: MODEL(),
+        messages: [{ role: "system", content: system }, ...messages.slice(-12)],
+        temperature: 0.3,
+      }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return (data.choices?.[0]?.message?.content ?? "").trim() || null;
+  } catch {
+    return null;
+  }
 }
 
 /** Talking points before meeting someone, from a bio the user pastes (never scraped). */
@@ -162,7 +235,7 @@ export async function profileFromResume(
     "Extract a professional profile from the pasted resume/LinkedIn text. Use only what's present. " +
     'Respond in exactly this shape: {"topicsOfInterest":["area1","area2"],"skillsToHighlight":["skill1","skill2"],"freeTextGoal":"one or two sentences summarizing their focus and what they likely want, in first person"}. ' +
     "topicsOfInterest = broad areas (e.g. machine learning, security); skillsToHighlight = concrete skills/tools; keep each list under 12 items.";
-  return groqJson(system, text.slice(0, 6000));
+  return groqJson(system, text.slice(0, 20000));
 }
 
 /** Short narrative for the per-event summary. */

@@ -23,7 +23,7 @@ function labeled(label: string, values: string[]): string {
 
 export function attendeeEmbeddingText(a: Attendee): string {
   const parts = [
-    ROLE_LABELS[a.roleType] ?? a.roleType,
+    a.roleType ? (ROLE_LABELS[a.roleType] ?? a.roleType) : "",
     a.careerStage ?? "",
     labeled("Goals", fromJson(a.goals).map((g) => g.replace(/_/g, " "))),
     labeled("Interested in", fromJson(a.topicsOfInterest)),

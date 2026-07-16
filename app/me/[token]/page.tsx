@@ -16,6 +16,7 @@ import {
   TextArea,
   TextInput,
 } from "@/components/forms";
+import { EventRolePicker, eventRoleToState, eventRoleValue, type EventRoleChoice } from "@/components/EventRolePicker";
 
 const ROLE_TYPES = ["student", "early_career", "experienced", "career_switcher"] as const;
 const GOALS = ["mentorship", "job", "networking", "cofounder", "learning", "other"] as const;
@@ -31,6 +32,8 @@ export default function MyAnswersPage({ params }: { params: Promise<{ token: str
   const [linkedinUrl, setLinkedinUrl] = useState("");
   const [contactVisible, setContactVisible] = useState(false);
   const [roleType, setRoleType] = useState<RoleType | null>(null);
+  const [eventRoleChoice, setEventRoleChoice] = useState<EventRoleChoice | null>(null);
+  const [eventRoleOther, setEventRoleOther] = useState("");
   const [goals, setGoals] = useState<(typeof GOALS)[number][]>([]);
   const [topics, setTopics] = useState<string[]>([]);
   const [freeTextGoal, setFreeTextGoal] = useState("");
@@ -77,6 +80,9 @@ export default function MyAnswersPage({ params }: { params: Promise<{ token: str
       setLinkedinUrl(d.linkedinUrl);
       setContactVisible(d.contactVisible);
       setRoleType(d.roleType);
+      const er = eventRoleToState(d.eventRole);
+      setEventRoleChoice(er.choice);
+      setEventRoleOther(er.other);
       setGoals(d.goals);
       setTopics(d.topicsOfInterest);
       setFreeTextGoal(d.freeTextGoal);
@@ -93,6 +99,11 @@ export default function MyAnswersPage({ params }: { params: Promise<{ token: str
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!roleType) return;
+    const eventRole = eventRoleValue(eventRoleChoice, eventRoleOther);
+    if (!eventRole) {
+      setResult({ ok: false, message: "Please tell us if you're an attendee, speaker, or other." });
+      return;
+    }
     setBusy(true);
     setResult(null);
     try {
@@ -104,6 +115,7 @@ export default function MyAnswersPage({ params }: { params: Promise<{ token: str
           linkedinUrl,
           contactVisible,
           roleType,
+          eventRole,
           goals,
           topicsOfInterest: topics,
           freeTextGoal,
@@ -172,6 +184,8 @@ export default function MyAnswersPage({ params }: { params: Promise<{ token: str
             labels={{ yes: "Yes, make me visible", no: "No, keep me hidden" }}
           />
         </Field>
+
+        <EventRolePicker choice={eventRoleChoice} otherText={eventRoleOther} onChoice={setEventRoleChoice} onOtherText={setEventRoleOther} />
 
         <Field label="Which best describes you?" required>
           <RadioGroup

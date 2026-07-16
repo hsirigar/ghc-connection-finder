@@ -38,6 +38,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       eventName: c.eventName,
       bio: c.bio,
       recallSummary: c.recallSummary,
+      report: c.report,
     },
     interactions: interactions.map((i) => {
       let structured = null;
@@ -64,7 +65,7 @@ const patchSchema = z.object({
   company: z.string().trim().max(120).nullable().optional(),
   roleLabel: z.enum(ROLE_OPTIONS).nullable().optional(),
   linkedinUrl: z.string().trim().max(300).nullable().optional(),
-  bio: z.string().trim().max(8000).nullable().optional(),
+  bio: z.string().trim().max(100000).nullable().optional(),
 });
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {

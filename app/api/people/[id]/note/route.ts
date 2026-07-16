@@ -45,7 +45,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   });
 
   // Adding a note invalidates the cached recall and refreshes the embedding.
-  await prisma.contact.update({ where: { id }, data: { recallSummary: null } });
+  await prisma.contact.update({ where: { id }, data: { recallSummary: null, report: null } });
   await refreshContactEmbedding(id).catch(() => {});
 
   // Turn a suggested follow-up into a task.

@@ -59,7 +59,12 @@ const attendeeEditableFields = {
   name: freeText(120).pipe(z.string().min(1, "Name is required")),
   linkedinUrl,
   contactVisible: z.boolean().default(false),
-  roleType: z.enum(roleTypes),
+  // Career stage (drives the student matching branch). Optional at signup:
+  // card-first users provide it later on their profile.
+  roleType: z.enum(roleTypes).optional(),
+  // What they are at the event: "attendee" | "speaker" | free text for other.
+  // Mandatory on new submissions; forms enforce non-empty for "other".
+  eventRole: freeText(80).pipe(z.string().min(1, "Tell us if you're an attendee, speaker, or other")),
   careerStage: freeText(120).optional(),
   topicsOfInterest: tagArray.default([]),
   goals: z.array(z.enum(goalOptions)).max(6).default([]),
@@ -73,7 +78,7 @@ const attendeeEditableFields = {
 
 // Branch fields only apply to students/career-switchers; drop them silently
 // for other role types rather than erroring.
-function clearBranchFields<T extends { roleType: string; rolesSeeking?: unknown; skillsToHighlight?: unknown; targetSeniority?: unknown; freeTextExtra?: unknown }>(a: T): T {
+function clearBranchFields<T extends { roleType?: string; rolesSeeking?: unknown; skillsToHighlight?: unknown; targetSeniority?: unknown; freeTextExtra?: unknown }>(a: T): T {
   if (a.roleType !== "student" && a.roleType !== "career_switcher") {
     return { ...a, rolesSeeking: undefined, skillsToHighlight: undefined, targetSeniority: undefined, freeTextExtra: undefined };
   }

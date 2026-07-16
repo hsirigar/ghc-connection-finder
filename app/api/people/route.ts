@@ -109,6 +109,18 @@ export async function POST(req: Request) {
   if (!parsed.success) return jsonError(400, zodMessage(parsed.error));
   const d = parsed.data;
 
+  // "Met" taps from a card/profile can fire twice; dedupe on the graph link
+  // so the user lands on their existing contact instead of a duplicate.
+  if (d.linkedAttendeeId || d.linkedSpeakerId) {
+    const existing = await prisma.contact.findFirst({
+      where: {
+        attendeeId: me.id,
+        ...(d.linkedAttendeeId ? { linkedAttendeeId: d.linkedAttendeeId } : { linkedSpeakerId: d.linkedSpeakerId }),
+      },
+    });
+    if (existing) return NextResponse.json({ ok: true, id: existing.id, existing: true });
+  }
+
   const contact = await prisma.contact.create({
     data: {
       attendeeId: me.id,

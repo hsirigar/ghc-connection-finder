@@ -45,14 +45,18 @@ export default function Home() {
         </Link>
       </section>
 
-      <section className="text-center">
-        <p className="text-sm text-stone-600">
-          In a hurry? Skip the questionnaire and{" "}
-          <Link href="/card" className="font-medium text-purple-800 underline">
-            create a shareable QR intro card
-          </Link>{" "}
-          , add your LinkedIn, GitHub, and resume to share the moment you meet someone.
+      <section className="rounded-2xl bg-gradient-to-r from-purple-700 to-fuchsia-600 p-8 text-center text-white shadow-lg">
+        <h2 className="text-2xl font-bold">In a hurry? Skip the questionnaire.</h2>
+        <p className="mx-auto mt-2 max-w-xl text-sm text-purple-100">
+          Get a QR intro card in 60 seconds: your LinkedIn, GitHub, resume, and anything else, shared with one scan the
+          moment you meet someone.
         </p>
+        <Link
+          href="/card"
+          className="mt-4 inline-block rounded-xl bg-white px-8 py-3 text-base font-semibold text-purple-800 shadow hover:bg-purple-50"
+        >
+          ⚡ Create my QR card
+        </Link>
       </section>
 
       <section className="rounded-xl bg-purple-50 border border-purple-100 p-6 text-center">
@@ -60,16 +64,12 @@ export default function Home() {
           Just want to look around? Browse the full directories of{" "}
           <Link href="/directory/speakers" className="font-medium text-purple-800 underline">
             speakers &amp; sessions
-          </Link>
-          ,{" "}
+          </Link>{" "}
+          and{" "}
           <Link href="/directory/companies" className="font-medium text-purple-800 underline">
             recruiting companies
-          </Link>
-          , and{" "}
-          <Link href="/directory/attendees" className="font-medium text-purple-800 underline">
-            attendees
           </Link>{" "}
-          , no signup needed.
+          , no signup needed. (The attendee list unlocks once you sign up.)
         </p>
       </section>
     </div>

@@ -8,23 +8,23 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Field, Notice, RadioGroup, SubmitButton, TextInput } from "@/components/forms";
-
-const ROLE_TYPES = ["student", "early_career", "experienced", "career_switcher"] as const;
-type RoleType = (typeof ROLE_TYPES)[number];
+import { Field, Notice, SubmitButton, TextInput } from "@/components/forms";
+import { EventRolePicker, eventRoleValue, type EventRoleChoice } from "@/components/EventRolePicker";
 
 export default function CardSignupPage() {
   const [name, setName] = useState("");
   const [realEmail, setRealEmail] = useState("");
   const [linkedinUrl, setLinkedinUrl] = useState("");
-  const [roleType, setRoleType] = useState<RoleType | null>(null);
+  const [eventRoleChoice, setEventRoleChoice] = useState<EventRoleChoice | null>(null);
+  const [eventRoleOther, setEventRoleOther] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string; devVerifyUrl?: string } | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!roleType) {
-      setResult({ ok: false, message: "Please pick what best describes you." });
+    const eventRole = eventRoleValue(eventRoleChoice, eventRoleOther);
+    if (!eventRole) {
+      setResult({ ok: false, message: "Please tell us if you're an attendee, speaker, or other." });
       return;
     }
     setBusy(true);
@@ -35,7 +35,7 @@ export default function CardSignupPage() {
       const res = await fetch("/api/attendees", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, realEmail, linkedinUrl, roleType, contactVisible: false }),
+        body: JSON.stringify({ name, realEmail, linkedinUrl, eventRole, contactVisible: false }),
       });
       const data = await res.json();
       setResult(
@@ -86,14 +86,7 @@ export default function CardSignupPage() {
             <TextInput value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} required placeholder="https://linkedin.com/in/you" />
           </Field>
 
-          <Field label="Which best describes you?" required hint="Shown on your card.">
-            <RadioGroup
-              options={ROLE_TYPES}
-              value={roleType}
-              onChange={setRoleType}
-              labels={{ early_career: "early career (1-5 yrs)", career_switcher: "career switcher" }}
-            />
-          </Field>
+          <EventRolePicker choice={eventRoleChoice} otherText={eventRoleOther} onChoice={setEventRoleChoice} onOtherText={setEventRoleOther} />
 
           {result && !result.ok && <Notice kind="error">{result.message}</Notice>}
           <SubmitButton busy={busy}>Create my card</SubmitButton>

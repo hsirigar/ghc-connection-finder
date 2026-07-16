@@ -74,7 +74,7 @@ export async function POST(req: Request) {
     const a = await prisma.attendee.findUnique({ where: { id: entityId } });
     if (!a || !a.contactVisible || !a.emailVerified) return jsonError(404, "Attendee not found");
     snapTitle = a.name;
-    subtitle = a.roleType.replace(/_/g, " ");
+    subtitle = a.roleType?.replace(/_/g, " ") ?? "";
   } else if (entityType === "custom") {
     if (!snapTitle) return jsonError(400, "Custom items need a title");
   } else {

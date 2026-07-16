@@ -7,8 +7,9 @@
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { AddToPlan, getStoredToken } from "@/components/planner";
+import { MetButton } from "@/components/MetButton";
 
-type PublicAttendee = { id: string; name: string; linkedinUrl: string; roleType: string };
+type PublicAttendee = { id: string; name: string; linkedinUrl: string; roleType: string | null };
 
 export default function AttendeeDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -61,9 +62,12 @@ export default function AttendeeDetail({ params }: { params: Promise<{ id: strin
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">{a.name}</h1>
-          <p className="text-sm text-stone-600 mt-1">{a.roleType.replace(/_/g, " ")}</p>
+          <p className="text-sm text-stone-600 mt-1">{a.roleType?.replace(/_/g, " ") ?? ""}</p>
         </div>
-        <AddToPlan entityType="attendee" entityId={a.id} />
+        <div className="flex flex-col items-end gap-2">
+          <AddToPlan entityType="attendee" entityId={a.id} />
+          <MetButton name={a.name} linkedinUrl={a.linkedinUrl} linkedAttendeeId={a.id} />
+        </div>
       </div>
       {a.linkedinUrl && (
         <a href={a.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-purple-800 underline text-sm">

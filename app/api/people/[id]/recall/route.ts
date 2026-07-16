@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { jsonError } from "@/lib/api";
-import { recallSummary } from "@/lib/relationshipAI";
+import { datedLabel, recallSummary } from "@/lib/relationshipAI";
 import { track } from "@/lib/track";
 
 // On-demand memory-refresher / conversation opener from a contact's whole
@@ -26,7 +26,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     contact.name,
     contact.company,
     contact.roleLabel,
-    contact.interactions.map((i) => i.rawText)
+    contact.interactions.map((i) => `[${datedLabel(i.createdAt)}] ${i.rawText}`)
   );
   if (!summary) return jsonError(502, "Could not generate a summary right now.");
   await prisma.contact.update({ where: { id }, data: { recallSummary: summary } });

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { track } from "@/lib/track";
+import { CardActions } from "@/components/CardActions";
 import { CardItemIcon } from "@/components/CardIcons";
 import type { CardItem } from "@/lib/cardPresets";
 
@@ -38,7 +39,7 @@ export default async function PublicCard({ params }: { params: Promise<{ slug: s
       )}
       <div>
         <h1 className="text-2xl font-bold">{a.name}</h1>
-        <p className="text-sm text-stone-500">{a.roleType.replace(/_/g, " ")} · Grace Hopper Celebration 2026</p>
+        <p className="text-sm text-stone-500">{a.eventRole === "speaker" ? "Speaker · " : ""}Grace Hopper Celebration 2026</p>
       </div>
 
       <div className="grid grid-cols-3 gap-3">
@@ -55,6 +56,16 @@ export default async function PublicCard({ params }: { params: Promise<{ slug: s
           </a>
         ))}
       </div>
+
+      <CardActions
+        slug={a.cardSlug}
+        name={a.name}
+        subtitle={a.eventRole === "speaker" ? "Speaker · GHC 2026" : "Grace Hopper Celebration 2026"}
+        linkTitles={items.map((it) => it.title)}
+        linkedinUrl={a.linkedinUrl}
+        photoUrl={a.photoFileId ? `/api/files/${a.photoFileId}` : null}
+        attendeeId={a.id}
+      />
 
       <p className="text-xs text-stone-400">
         Met at GHC · card by GHC Connection Finder

@@ -14,6 +14,7 @@ import {
   TextArea,
   TextInput,
 } from "@/components/forms";
+import { EventRolePicker, eventRoleValue, type EventRoleChoice } from "@/components/EventRolePicker";
 
 const ROLE_TYPES = ["student", "early_career", "experienced", "career_switcher"] as const;
 const GOALS = ["mentorship", "job", "networking", "cofounder", "learning", "other"] as const;
@@ -27,6 +28,8 @@ export default function AttendPage() {
   const [linkedinUrl, setLinkedinUrl] = useState("");
   const [contactVisible, setContactVisible] = useState(false);
   const [roleType, setRoleType] = useState<RoleType | null>(null);
+  const [eventRoleChoice, setEventRoleChoice] = useState<EventRoleChoice | null>(null);
+  const [eventRoleOther, setEventRoleOther] = useState("");
   const [goals, setGoals] = useState<(typeof GOALS)[number][]>([]);
   const [topics, setTopics] = useState<string[]>([]);
   const [freeTextGoal, setFreeTextGoal] = useState("");
@@ -45,6 +48,11 @@ export default function AttendPage() {
       setResult({ ok: false, message: "Please pick a role type." });
       return;
     }
+    const eventRole = eventRoleValue(eventRoleChoice, eventRoleOther);
+    if (!eventRole) {
+      setResult({ ok: false, message: "Please tell us if you're an attendee, speaker, or other." });
+      return;
+    }
     setBusy(true);
     setResult(null);
     try {
@@ -57,6 +65,7 @@ export default function AttendPage() {
           linkedinUrl,
           contactVisible,
           roleType,
+          eventRole,
           goals,
           topicsOfInterest: topics,
           freeTextGoal,
@@ -117,6 +126,8 @@ export default function AttendPage() {
               labels={{ yes: "Yes, make me visible", no: "No, keep me hidden" }}
             />
           </Field>
+
+          <EventRolePicker choice={eventRoleChoice} otherText={eventRoleOther} onChoice={setEventRoleChoice} onOtherText={setEventRoleOther} />
 
           <Field label="Which best describes you?" required>
             <RadioGroup

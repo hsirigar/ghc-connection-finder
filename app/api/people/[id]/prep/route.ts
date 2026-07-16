@@ -7,7 +7,7 @@ import { track } from "@/lib/track";
 
 // Prep talking points from a bio the owner PASTES (never scraped from
 // LinkedIn — see MEMORY-LAYER-SPEC.md §2). The bio is saved on the contact.
-const schema = z.object({ bio: z.string().trim().min(1).max(8000) });
+const schema = z.object({ bio: z.string().trim().min(1).max(100000) });
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

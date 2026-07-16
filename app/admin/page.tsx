@@ -161,7 +161,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           id: a.id,
           entityType: "attendee" as const,
           name: a.name,
-          detail: [a.roleType, a.contactVisible ? "visible" : "hidden"].join(" · "),
+          detail: [a.roleType ?? a.eventRole ?? "?", a.contactVisible ? "visible" : "hidden"].join(" · "),
           verified: a.emailVerified,
           flagged: a.flagged,
         }))}

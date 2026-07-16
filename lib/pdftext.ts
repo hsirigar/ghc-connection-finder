@@ -9,7 +9,7 @@ export async function extractPdfText(bytes: Uint8Array): Promise<string> {
   const pdf = await getDocumentProxy(bytes);
   const { text } = await extractText(pdf, { mergePages: true });
   const joined = Array.isArray(text) ? text.join("\n") : text;
-  // Collapse whitespace and cap length (LinkedIn PDFs are short; the cap keeps
-  // downstream LLM calls cheap and blocks pathological inputs).
-  return joined.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 8000);
+  // Collapse whitespace only. No length cap: the full profile is stored and
+  // shown. (LLM prompts cap their own input where needed.)
+  return joined.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 }

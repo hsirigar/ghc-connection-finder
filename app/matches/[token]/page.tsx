@@ -108,7 +108,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
       href: `/directory/attendees/${p.id}`,
       percent: m.percent,
       title: p.name,
-      subtitle: p.roleType.replace(/_/g, " "),
+      subtitle: p.roleType?.replace(/_/g, " ") ?? "",
       why: m.why,
       icebreaker: m.icebreaker,
       tags: [],
