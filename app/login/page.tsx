@@ -9,6 +9,39 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Field, Notice, SubmitButton, TextInput } from "@/components/forms";
 
+// A failing server does not always answer in JSON: an unhandled error in a
+// route handler comes back as an empty 500, and a proxy or cold start can
+// return an HTML page. Parsing that blindly threw inside the try below, so
+// every server-side outage used to surface as "Network error. Please try
+// again." and sent people to check a connection that was fine. Read the body
+// defensively and let the status tell the true story.
+async function postJson(url: string, body: unknown): Promise<{ res: Response; data: Record<string, unknown> }> {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  let data: Record<string, unknown> = {};
+  try {
+    const text = await res.text();
+    if (text) data = JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    data = {};
+  }
+  return { res, data };
+}
+
+function errorText(res: Response, data: Record<string, unknown>): string {
+  if (typeof data.error === "string" && data.error) return data.error;
+  if (res.status === 503) {
+    return "The service is temporarily unavailable. This is on our side; please try again in a few minutes.";
+  }
+  if (res.status >= 500) {
+    return `Something went wrong on our side (error ${res.status}). Your connection is fine; please try again shortly.`;
+  }
+  return `Request failed (error ${res.status}). Please try again.`;
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "recover">("login");
@@ -23,25 +56,21 @@ export default function LoginPage() {
     setMsg(null);
     try {
       if (mode === "login") {
-        const res = await fetch("/api/auth/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
-        });
-        const d = await res.json();
-        if (res.ok) router.push(`/matches/${d.accessToken}`);
-        else setMsg({ ok: false, text: d.error });
+        const { res, data } = await postJson("/api/auth/login", { email, password });
+        if (res.ok) router.push(`/matches/${data.accessToken}`);
+        else setMsg({ ok: false, text: errorText(res, data) });
       } else {
-        const res = await fetch("/api/auth/recover", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email }),
-        });
-        const d = await res.json();
-        setMsg(res.ok ? { ok: true, text: d.message } : { ok: false, text: d.error });
+        const { res, data } = await postJson("/api/auth/recover", { email });
+        setMsg(
+          res.ok
+            ? { ok: true, text: data.message as string }
+            : { ok: false, text: errorText(res, data) }
+        );
       }
     } catch {
-      setMsg({ ok: false, text: "Network error. Please try again." });
+      // fetch itself rejected, so the request never reached us: this is the
+      // only case that is genuinely the visitor's connection.
+      setMsg({ ok: false, text: "Couldn't reach the server. Check your connection and try again." });
     } finally {
       setBusy(false);
     }

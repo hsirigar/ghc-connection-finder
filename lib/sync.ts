@@ -1,6 +1,7 @@
 import { prisma } from "./db";
 import { ensureCatalogEmbeddings, recomputeAllMatches } from "./matching";
 import { sectorTagsFor } from "./sectorTags";
+import { newAccessToken } from "./tokens";
 import { fromJson, toJson } from "./serialize";
 
 // Weekly GHC data sync (spec §8). The official catalog at ghc.anitab.org is a
@@ -103,15 +104,22 @@ const PREFIX_ALPHABET = [..."abcdefghijklmnopqrstuvwxyz0123456789"];
  * offset (any value > 0 returns an empty page) and caps every response at 50
  * items, so plain pagination can't reach the ~800 GHC speakers. Workaround:
  * walk full-text search prefixes (a, b, … then ba, bo, … wherever a bucket
- * overflows the cap), unioning results by a stable key. Coverage is verified
- * against the server-reported total and logged if short.
+ * overflows the cap), unioning results by a stable key.
+ *
+ * Returns the server-reported total alongside the items so the caller can
+ * judge coverage. A shortfall used to be a console.warn and nothing else,
+ * which meant an incomplete (or empty) fetch looked exactly like a healthy
+ * one to every monitor we have. See assessFetch() for what happens now.
  */
-async function rfFetchAll<T>(type: RfType, keyOf: (item: T) => string): Promise<T[]> {
+async function rfFetchAll<T>(
+  type: RfType,
+  keyOf: (item: T) => string
+): Promise<{ items: T[]; reportedTotal: number }> {
   const out = new Map<string, T>();
   const base = await rfQuery<T>(type, undefined);
   for (const it of base.items) out.set(keyOf(it), it);
   const grandTotal = base.total;
-  if (out.size >= grandTotal) return [...out.values()];
+  if (out.size >= grandTotal) return { items: [...out.values()], reportedTotal: grandTotal };
 
   const queue = [...PREFIX_ALPHABET];
   let requests = 0;
@@ -135,7 +143,63 @@ async function rfFetchAll<T>(type: RfType, keyOf: (item: T) => string): Promise<
   if (out.size < grandTotal) {
     console.warn(`[sync] ${type}: collected ${out.size} of ${grandTotal} after ${requests} prefix queries`);
   }
-  return [...out.values()];
+  return { items: [...out.values()], reportedTotal: grandTotal };
+}
+
+/**
+ * Sanity gate between "we fetched something" and "we believe it".
+ *
+ * The catalog is an upstream we do not control: AnitaB republishes it, and in
+ * September 2026 the speaker and exhibitor feeds went from ~780 and ~80 items
+ * to zero while still answering HTTP 200 with responseCode 0. The merge is
+ * additive, so nothing was deleted, but the sync recorded a successful run and
+ * every monitor stayed green over a catalog that had stopped arriving.
+ *
+ * So: compare what arrived against what we already hold from previous syncs.
+ *   - empty     - upstream returned nothing while the DB holds catalog rows.
+ *   - collapsed - upstream returned less than half of what we already hold.
+ *   - shortfall - our own prefix walk did not reach the server-reported total.
+ * The first two block that content type from being merged (there is nothing
+ * trustworthy to merge) and make the whole run unsuccessful. A shortfall is
+ * recorded but still merged, since partial catalog data is better than none.
+ */
+export type SyncAnomaly = {
+  type: RfType;
+  kind: "empty" | "collapsed" | "shortfall";
+  fetched: number;
+  reportedTotal: number;
+  known: number;
+};
+
+// Below this many known rows the ratio test is noise (an early-season catalog
+// legitimately grows from nothing), so only the empty check applies.
+const COLLAPSE_MIN_KNOWN = 10;
+const COLLAPSE_RATIO = 0.5;
+
+function assessFetch(
+  type: RfType,
+  fetched: number,
+  reportedTotal: number,
+  known: number
+): { anomaly: SyncAnomaly | null; blocked: boolean } {
+  const at = (kind: SyncAnomaly["kind"]): SyncAnomaly => ({ type, kind, fetched, reportedTotal, known });
+  if (fetched === 0 && known > 0) return { anomaly: at("empty"), blocked: true };
+  if (known >= COLLAPSE_MIN_KNOWN && fetched < known * COLLAPSE_RATIO) {
+    return { anomaly: at("collapsed"), blocked: true };
+  }
+  if (fetched < reportedTotal) return { anomaly: at("shortfall"), blocked: false };
+  return { anomaly: null, blocked: false };
+}
+
+export function describeAnomaly(a: SyncAnomaly): string {
+  switch (a.kind) {
+    case "empty":
+      return `${a.type}: upstream returned 0 items but we hold ${a.known}; skipped (catalog unpublished or the API changed)`;
+    case "collapsed":
+      return `${a.type}: upstream returned ${a.fetched}, less than half the ${a.known} we hold; skipped as untrustworthy`;
+    case "shortfall":
+      return `${a.type}: collected ${a.fetched} of ${a.reportedTotal} reported; merged anyway, coverage incomplete`;
+  }
 }
 
 function participantName(p: RfParticipant): string {
@@ -195,6 +259,7 @@ async function upsertSpeaker(p: RfParticipant, counters: { createdSpeakers: numb
   }
   const created = await prisma.speaker.create({
     data: {
+      accessToken: newAccessToken(),
       externalId,
       name,
       title: p.jobTitle || null,
@@ -210,22 +275,104 @@ async function upsertSpeaker(p: RfParticipant, counters: { createdSpeakers: numb
   return created.id;
 }
 
-export type SyncResult = { summary: string };
+export type SyncResult = { summary: string; ok: boolean; anomalies: SyncAnomaly[] };
+
+/** Meta keys: every attempt, and separately the last one we trust. */
+export const SYNC_ATTEMPT_KEY = "last_ghc_sync";
+export const SYNC_SUCCESS_KEY = "last_ghc_sync_ok";
+export const SYNC_STATUS_KEY = "last_ghc_sync_status";
+
+async function recordSyncOutcome(result: SyncResult): Promise<void> {
+  const now = new Date().toISOString();
+  const status = JSON.stringify({
+    at: now,
+    ok: result.ok,
+    summary: result.summary,
+    anomalies: result.anomalies,
+  });
+  const writes = [
+    prisma.meta.upsert({
+      where: { key: SYNC_ATTEMPT_KEY },
+      create: { key: SYNC_ATTEMPT_KEY, value: now },
+      update: { value: now },
+    }),
+    prisma.meta.upsert({
+      where: { key: SYNC_STATUS_KEY },
+      create: { key: SYNC_STATUS_KEY, value: status },
+      update: { value: status },
+    }),
+  ];
+  // The success stamp is what freshness is measured against, so a failed or
+  // anomalous run deliberately leaves the previous one standing and lets it age.
+  if (result.ok) {
+    writes.push(
+      prisma.meta.upsert({
+        where: { key: SYNC_SUCCESS_KEY },
+        create: { key: SYNC_SUCCESS_KEY, value: now },
+        update: { value: now },
+      })
+    );
+  }
+  await Promise.all(writes);
+}
 
 export async function runGhcSync(): Promise<SyncResult> {
   let sessions: RfSession[];
   let speakers: RfParticipant[];
   let exhibitors: RfExhibitor[];
+  const anomalies: SyncAnomaly[] = [];
   try {
-    [sessions, speakers, exhibitors] = await Promise.all([
+    // What we already hold from previous syncs, as the baseline every fetch is
+    // judged against. Catalog rows are the ones carrying an upstream ID.
+    const [knownSpeakers, knownSessions, knownCompanies] = await Promise.all([
+      prisma.speaker.count({ where: { source: "scraped" } }),
+      prisma.session.count({ where: { externalId: { not: null } } }),
+      prisma.company.count({ where: { source: "scraped" } }),
+    ]);
+
+    const [sessionFetch, speakerFetch, exhibitorFetch] = await Promise.all([
       rfFetchAll<RfSession>("session", (s) => s.sessionID),
       rfFetchAll<RfParticipant>("speaker", (p) => p.speakerId ?? participantName(p)),
       rfFetchAll<RfExhibitor>("exhibitor", (e) => e.exhibitorID),
     ]);
+
+    const checks = [
+      { fetch: sessionFetch, known: knownSessions, type: "session" as const },
+      { fetch: speakerFetch, known: knownSpeakers, type: "speaker" as const },
+      { fetch: exhibitorFetch, known: knownCompanies, type: "exhibitor" as const },
+    ];
+    const blocked = new Set<RfType>();
+    for (const c of checks) {
+      const { anomaly, blocked: isBlocked } = assessFetch(c.type, c.fetch.items.length, c.fetch.reportedTotal, c.known);
+      if (anomaly) anomalies.push(anomaly);
+      if (isBlocked) blocked.add(c.type);
+    }
+
+    // A blocked type contributes no items, so the merge below simply has
+    // nothing to do for it and the existing rows stay exactly as they are.
+    sessions = blocked.has("session") ? [] : sessionFetch.items;
+    speakers = blocked.has("speaker") ? [] : speakerFetch.items;
+    exhibitors = blocked.has("exhibitor") ? [] : exhibitorFetch.items;
+
+    if (blocked.size === checks.length) {
+      const result: SyncResult = {
+        summary: `GHC sync aborted: no content type returned trustworthy data. ${anomalies.map(describeAnomaly).join("; ")}`,
+        ok: false,
+        anomalies,
+      };
+      console.error(`[sync] ${result.summary}`);
+      await recordSyncOutcome(result);
+      return result;
+    }
   } catch (e) {
-    const msg = `GHC sync failed: ${e instanceof Error ? e.message : String(e)}`;
-    console.error(`[sync] ${msg}`);
-    return { summary: msg };
+    const result: SyncResult = {
+      summary: `GHC sync failed: ${e instanceof Error ? e.message : String(e)}`,
+      ok: false,
+      anomalies,
+    };
+    console.error(`[sync] ${result.summary}`);
+    await recordSyncOutcome(result);
+    return result;
   }
 
   const counters = { createdSpeakers: 0 };
@@ -334,6 +481,7 @@ export async function runGhcSync(): Promise<SyncResult> {
     } else {
       await prisma.company.create({
         data: {
+          accessToken: newAccessToken(),
           externalId,
           name: ex.name.trim(),
           companyLinkedin: ex.linkedinLink || "",
@@ -362,23 +510,39 @@ export async function runGhcSync(): Promise<SyncResult> {
   const changed = counters.createdSpeakers + createdSessions + updatedSessions + createdCompanies > 0;
   const attendees = changed ? await recomputeAllMatches() : 0;
 
-  await prisma.meta.upsert({
-    where: { key: "last_ghc_sync" },
-    create: { key: "last_ghc_sync", value: new Date().toISOString() },
-    update: { value: new Date().toISOString() },
-  });
-
+  // Blocking anomalies (empty/collapsed feeds) mean part of the catalog did
+  // not arrive, so the run is not a success even though the rest merged fine.
+  const blocking = anomalies.filter((a) => a.kind !== "shortfall");
   const summary =
-    `Sync done: catalog has ${speakers.length} speakers, ${sessions.length} published sessions, ${exhibitors.length} exhibitors. ` +
+    `Sync ${blocking.length > 0 ? "incomplete" : "done"}: catalog has ${speakers.length} speakers, ` +
+    `${sessions.length} published sessions, ${exhibitors.length} exhibitors. ` +
     `Created ${counters.createdSpeakers} speakers, ${createdSessions} sessions (${updatedSessions} updated), ${createdCompanies} companies; ` +
-    `matches recomputed for ${attendees} attendees.`;
-  console.log(`[sync] ${summary}`);
-  return { summary };
+    `matches recomputed for ${attendees} attendees.` +
+    (anomalies.length > 0 ? ` Anomalies: ${anomalies.map(describeAnomaly).join("; ")}` : "");
+  const result: SyncResult = { summary, ok: blocking.length === 0, anomalies };
+  if (result.ok) console.log(`[sync] ${summary}`);
+  else console.error(`[sync] ${summary}`);
+  await recordSyncOutcome(result);
+  return result;
 }
 
-/** Run the sync if it hasn't run in the last 7 days. */
+/**
+ * Run the sync if it hasn't run in the last 7 days, or in the last day when
+ * the previous attempt did not come back clean. An upstream that is briefly
+ * empty (mid-republish) should not cost us a full week of staleness.
+ */
 export async function runGhcSyncIfDue(): Promise<void> {
-  const last = await prisma.meta.findUnique({ where: { key: "last_ghc_sync" } });
+  const [last, status] = await Promise.all([
+    prisma.meta.findUnique({ where: { key: SYNC_ATTEMPT_KEY } }),
+    prisma.meta.findUnique({ where: { key: SYNC_STATUS_KEY } }),
+  ]);
   const lastTime = last ? Date.parse(last.value) : 0;
-  if (Date.now() - lastTime > 7 * 24 * 60 * 60 * 1000) await runGhcSync();
+  let lastOk = true;
+  try {
+    if (status) lastOk = Boolean(JSON.parse(status.value).ok);
+  } catch {
+    lastOk = true; // unparseable status: fall back to the normal weekly cadence
+  }
+  const interval = (lastOk ? 7 : 1) * 24 * 60 * 60 * 1000;
+  if (Date.now() - lastTime > interval) await runGhcSync();
 }

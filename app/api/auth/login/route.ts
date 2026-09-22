@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { jsonError } from "@/lib/api";
+import { dbUnavailable, isDbUnreachable, jsonError } from "@/lib/api";
 import { verifyPassword } from "@/lib/password";
 import { clientIp, sha256 } from "@/lib/ratelimit";
 import { track } from "@/lib/track";
@@ -34,24 +34,33 @@ export async function POST(req: Request) {
   const ipHash = sha256(clientIp(req));
   const emailHash = sha256(email);
   const since = new Date(Date.now() - WINDOW_MS);
-  const [ipCount, emailCount] = await Promise.all([
-    prisma.submissionLog.count({ where: { ipHash, kind: "login", createdAt: { gte: since } } }),
-    prisma.submissionLog.count({ where: { emailHash, kind: "login", createdAt: { gte: since } } }),
-  ]);
-  if (ipCount >= MAX_PER_IP || emailCount >= MAX_PER_EMAIL) {
-    return jsonError(429, "Too many attempts. Try again in a few minutes.");
+
+  // Every database call below is inside the try: when the database is
+  // unreachable the caller gets a 503 that says so, rather than an empty 500
+  // that the login page can only describe as a network error.
+  try {
+    const [ipCount, emailCount] = await Promise.all([
+      prisma.submissionLog.count({ where: { ipHash, kind: "login", createdAt: { gte: since } } }),
+      prisma.submissionLog.count({ where: { emailHash, kind: "login", createdAt: { gte: since } } }),
+    ]);
+    if (ipCount >= MAX_PER_IP || emailCount >= MAX_PER_EMAIL) {
+      return jsonError(429, "Too many attempts. Try again in a few minutes.");
+    }
+    await prisma.submissionLog.create({ data: { ipHash, emailHash, kind: "login" } });
+
+    const attendee = await prisma.attendee.findFirst({ where: { realEmail: email } });
+    const ok =
+      attendee !== null &&
+      attendee.emailVerified &&
+      attendee.passwordHash !== null &&
+      (await verifyPassword(password, attendee.passwordHash));
+
+    if (!ok) return jsonError(401, "Email or password is incorrect.");
+
+    track("login", { attendeeId: attendee!.id });
+    return NextResponse.json({ ok: true, accessToken: attendee!.accessToken });
+  } catch (e) {
+    if (isDbUnreachable(e)) return dbUnavailable();
+    throw e;
   }
-  await prisma.submissionLog.create({ data: { ipHash, emailHash, kind: "login" } });
-
-  const attendee = await prisma.attendee.findFirst({ where: { realEmail: email } });
-  const ok =
-    attendee !== null &&
-    attendee.emailVerified &&
-    attendee.passwordHash !== null &&
-    (await verifyPassword(password, attendee.passwordHash));
-
-  if (!ok) return jsonError(401, "Email or password is incorrect.");
-
-  track("login", { attendeeId: attendee!.id });
-  return NextResponse.json({ ok: true, accessToken: attendee!.accessToken });
 }
