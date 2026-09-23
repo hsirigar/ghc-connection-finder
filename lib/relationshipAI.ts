@@ -31,6 +31,32 @@ function extractJson<T>(text: string): T | null {
   }
 }
 
+/**
+ * Strip markdown from model output.
+ *
+ * Every AI result in this app renders as plain text (whitespace-pre-wrap), so
+ * a model that helpfully bolds its headings produces literal `**asterisks**`
+ * on screen. Asking it not to in the prompt helps but is not reliable:
+ * instruction-tuned models reach for markdown by reflex. So the prompt asks
+ * and this enforces.
+ *
+ * Also normalizes the non-breaking hyphen (U+2011) these models like to emit
+ * in words like "follow-up", which copies badly out of the page and into a
+ * LinkedIn message.
+ */
+export function toPlainText(text: string): string {
+  return text
+    .replace(/\*\*([^*]+)\*\*/g, "$1") // **bold**
+    .replace(/(^|\s)\*([^*\n]+)\*/g, "$1$2") // *italic*, not bullet stars
+    .replace(/__([^_]+)__/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/^\s*#{1,6}\s+/gm, "") // # headings
+    .replace(/^\s*\*\s+/gm, "- ") // asterisk bullets become dashes
+    .replace(/\u2011/g, "-") // non-breaking hyphen
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 async function groqJson<T>(system: string, user: string): Promise<T | null> {
   const key = process.env.GROQ_API_KEY;
   if (!key) return null;
@@ -83,7 +109,8 @@ async function groqText(system: string, user: string, temperature = 0.4): Promis
       return null;
     }
     const data = await res.json();
-    return (data.choices?.[0]?.message?.content ?? "").trim() || null;
+    const raw = (data.choices?.[0]?.message?.content ?? "").trim();
+    return raw ? toPlainText(raw) : null;
   } catch (e) {
     console.error("[relationshipAI] groqText error:", e instanceof Error ? e.message : e);
     return null;
@@ -240,7 +267,13 @@ export async function prepForContact(
     "owner's goals to this person's background. " +
     "If there is previous-conversation history, build on it: follow up on what they already discussed, reference commitments either " +
     "side made, and never suggest an opener that repeats something already covered. Note explicitly when something was promised and " +
-    "looks overdue. Use only the information given; invent nothing. Format as short bullet lines.";
+    "looks overdue. Use only the information given; invent nothing. " +
+    // These two rules are about the moment of use. This is read on a phone,
+    // standing up, seconds before speaking: a 60-word question cannot be said
+    // out loud and will not be used.
+    "Each point is one line: a short label, then a question of at most 25 words that the owner could actually say out loud. " +
+    "Do not stack three sub-questions into one sentence. " +
+    "Plain text only. No markdown, no asterisks, no bold, no headings. Start each line with '- '.";
 
   const historyBlock =
     history.length > 0
