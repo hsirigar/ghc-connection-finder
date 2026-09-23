@@ -11,6 +11,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { useState } from "react";
 import { getStoredToken } from "@/components/planner";
+import { saveImage as saveImageFile } from "@/lib/saveImage";
 
 type CardInfo = {
   slug: string;
@@ -33,7 +34,7 @@ async function drawCardImage(info: CardInfo): Promise<string> {
   // background + header band
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "#6b21a8";
+  ctx.fillStyle = "#2c4643";
   ctx.fillRect(0, 0, W, 210);
 
   // photo (same-origin, so canvas stays exportable) or initial tile
@@ -61,7 +62,7 @@ async function drawCardImage(info: CardInfo): Promise<string> {
   if (!info.photoUrl) {
     ctx.fillStyle = "#f3e8ff";
     ctx.fillRect(cx - r, photoY - r, r * 2, r * 2);
-    ctx.fillStyle = "#7e22ce";
+    ctx.fillStyle = "#335651";
     ctx.font = "bold 96px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -95,7 +96,7 @@ async function drawCardImage(info: CardInfo): Promise<string> {
   await QRCode.toCanvas(qrCanvas, `${window.location.origin}/c/${info.slug}`, {
     width: 360,
     margin: 1,
-    color: { dark: "#3b0764" },
+    color: { dark: "#263a38" },
   });
   ctx.drawImage(qrCanvas, cx - 180, 850, 360, 360);
 
@@ -118,26 +119,10 @@ export function CardActions(info: CardInfo) {
       const url = await drawCardImage({ ...info });
       const fileName = `${info.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-ghc-card.png`;
 
-      // Mobile-first: the Web Share API opens the native share sheet, whose
-      // "Save Image" lands in the photo gallery (a bare <a download> on iOS
-      // Safari often does nothing). Desktop and unsupported browsers fall
-      // back to a normal download.
-      try {
-        const blob = await (await fetch(url)).blob();
-        const file = new File([blob], fileName, { type: "image/png" });
-        if (navigator.canShare?.({ files: [file] })) {
-          await navigator.share({ files: [file], title: `${info.name} - GHC card` });
-          return;
-        }
-      } catch {
-        // user cancelled the share sheet or sharing unavailable; fall through
-      }
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      // Shared with the card editor's Save QR so the two cannot diverge
+      // again: share sheet first (its "Save Image" lands in the gallery),
+      // blob-URL download as the fallback.
+      await saveImageFile(url, fileName, `${info.name} - Notecard`);
     } finally {
       setBusy(false);
     }

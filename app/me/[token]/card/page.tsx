@@ -14,6 +14,7 @@ import { CARD_PRESETS, itemVisibility, VISIBILITY_LABELS, type CardItem, type Ca
 import { ShareExtras } from "@/components/ShareExtras";
 import { downscaleImage } from "@/lib/downscale";
 import { TokenSaver } from "@/components/planner";
+import { saveImage } from "@/lib/saveImage";
 
 type AddMode = null | "choose" | "preset" | "other" | "document";
 
@@ -62,7 +63,7 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
 
   useEffect(() => {
     if (!slug) return;
-    QRCode.toDataURL(`${window.location.origin}/c/${slug}`, { width: 480, margin: 2, color: { dark: "#3b0764" } }).then(setQr);
+    QRCode.toDataURL(`${window.location.origin}/c/${slug}`, { width: 480, margin: 2, color: { dark: "#263a38" } }).then(setQr);
   }, [slug]);
 
   async function save(next: CardItem[]) {
@@ -193,9 +194,13 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
           )}
           <div className="flex justify-center gap-3 text-sm">
             {qr && (
-              <a href={qr} download="ghc-qr-card.png" className="rounded-lg bg-accent-700 px-4 py-2 text-white hover:bg-accent-800">
-                Download QR
-              </a>
+              <button
+                type="button"
+                onClick={() => saveImage(qr, "notecard-qr.png", "My Notecard QR")}
+                className="rounded-lg bg-accent-800 px-4 py-2 text-white hover:bg-accent-700"
+              >
+                Save QR
+              </button>
             )}
             <a href={`/c/${slug}`} target="_blank" className="rounded-lg border border-stone-300 px-4 py-2 text-accent-800 hover:border-accent-400">
               Preview card

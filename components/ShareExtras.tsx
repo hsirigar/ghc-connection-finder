@@ -16,7 +16,8 @@
 // expires now. The protection is the rotate button below.
 
 import QRCode from "qrcode";
-import { useEffect, useRef, useState } from "react";
+import { saveImage } from "@/lib/saveImage";
+import { useEffect, useState } from "react";
 
 type Props = {
   token: string;
@@ -34,7 +35,6 @@ export function ShareExtras({ token, slug, docsSlug, docTitles, docsViews, docsL
   const [rotating, setRotating] = useState(false);
   const [confirmRotate, setConfirmRotate] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const activeSlug = which === "docs" ? docsSlug : slug;
   const url = typeof window === "undefined" ? "" : `${window.location.origin}/c/${activeSlug}`;
@@ -115,10 +115,15 @@ export function ShareExtras({ token, slug, docsSlug, docTitles, docsViews, docsL
           <a href={url} className="break-all text-center text-xs text-accent-800 underline">
             {url}
           </a>
+          <button
+            type="button"
+            onClick={() => saveImage(qr, which === "docs" ? "notecard-qr-documents.png" : "notecard-qr.png", "My Notecard QR")}
+            className="rounded-lg border border-stone-300 px-3 py-1.5 text-sm text-stone-700 hover:border-accent-500"
+          >
+            Save this QR
+          </button>
         </div>
       )}
-
-      <canvas ref={canvasRef} className="hidden" />
 
       {which === "docs" && (
         <div className="space-y-2 border-t border-stone-200 pt-3">
