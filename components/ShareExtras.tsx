@@ -1,189 +1,161 @@
 "use client";
 
-// The owner's half of selective sharing: generate a short-lived code that
-// opens the locked items on your card for the person standing in front of you.
+// The two-QR chooser on the card editor.
 //
-// Two ways to hand it over, because career-fair conditions are hostile: show
-// the extras QR (they scan, everything opens), or read the six characters out
-// loud (works when their camera is busy, the lighting is bad, or they are
-// already looking at your plain card).
+// Every attendee has two permanent cards and picks which one to hold up:
+//   Open card       - public items only. The default, and the one to show a
+//                     peer, a booth queue, or anyone photographing the screen
+//                     from behind you.
+//   Documents card  - the same card plus the items marked "Only my documents
+//                     QR", typically a resume. The one to show a recruiter.
+//
+// This replaced per-conversation unlock codes in September 2026. Codes were
+// built to keep a resume off a public URL, but they expired in 15 minutes and
+// allowed three reads, which broke the case they existed for: a recruiter who
+// scans at a booth and opens it on the train three days later. Neither card
+// expires now. The protection is the rotate button below.
 
 import QRCode from "qrcode";
-import { useCallback, useEffect, useState } from "react";
-import type { GrantView } from "@/lib/fileAccess";
+import { useEffect, useRef, useState } from "react";
 
-const TTL_CHOICES = [
-  { minutes: 15, label: "15 min" },
-  { minutes: 60, label: "1 hour" },
-  { minutes: 480, label: "8 hours" },
-];
+type Props = {
+  token: string;
+  slug: string;
+  docsSlug: string;
+  docTitles: string[];
+  docsViews: number;
+  docsLastViewed: string | null;
+  onRotated: (slug: string) => void;
+};
 
-export function ShareExtras({ token, slug, lockedTitles }: { token: string; slug: string; lockedTitles: string[] }) {
-  const [grants, setGrants] = useState<GrantView[]>([]);
-  const [busy, setBusy] = useState(false);
+export function ShareExtras({ token, slug, docsSlug, docTitles, docsViews, docsLastViewed, onRotated }: Props) {
+  const [which, setWhich] = useState<"open" | "docs">("open");
+  const [qr, setQr] = useState<string | null>(null);
+  const [rotating, setRotating] = useState(false);
+  const [confirmRotate, setConfirmRotate] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [ttl, setTtl] = useState(15);
-  const [maxUses, setMaxUses] = useState(1);
-  const [label, setLabel] = useState("");
-  const [qr, setQr] = useState<Record<string, string>>({});
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  const load = useCallback(async () => {
-    const res = await fetch(`/api/card/grants?token=${encodeURIComponent(token)}`);
-    if (res.ok) setGrants((await res.json()).grants);
-  }, [token]);
+  const activeSlug = which === "docs" ? docsSlug : slug;
+  const url = typeof window === "undefined" ? "" : `${window.location.origin}/c/${activeSlug}`;
 
-  // Initial fetch. The await before setGrants matters: state must not be set
-  // synchronously in an effect body (it cascades renders), and dropping the
-  // result after unmount avoids updating a component that is gone.
   useEffect(() => {
+    if (!url) return;
     let cancelled = false;
-    (async () => {
-      const res = await fetch(`/api/card/grants?token=${encodeURIComponent(token)}`);
-      if (cancelled || !res.ok) return;
-      const d = await res.json();
-      if (!cancelled) setGrants(d.grants);
-    })();
+    QRCode.toDataURL(url, { width: 320, margin: 1, color: { dark: "#2c4643", light: "#ffffff" } })
+      .then((d) => !cancelled && setQr(d))
+      .catch(() => !cancelled && setQr(null));
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [url]);
 
-  // One QR per live code, pointing at the card with the code pre-applied.
-  useEffect(() => {
-    grants.forEach((g) => {
-      if (qr[g.id]) return;
-      QRCode.toDataURL(`${window.location.origin}/c/${slug}?k=${g.code}`, {
-        width: 320,
-        margin: 2,
-        color: { dark: "#3b0764" },
-      }).then((url) => setQr((prev) => ({ ...prev, [g.id]: url })));
-    });
-  }, [grants, slug, qr]);
-
-  async function create() {
-    setBusy(true);
+  async function rotate() {
+    setRotating(true);
     setError(null);
-    const res = await fetch(`/api/card/grants?token=${encodeURIComponent(token)}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ttlMinutes: ttl, maxUses, label: label.trim() || undefined }),
-    });
-    const d = await res.json();
-    setBusy(false);
-    if (!res.ok) {
-      setError(d.error ?? "Could not create a code.");
-      return;
+    try {
+      const res = await fetch(`/api/card/rotate-docs?token=${encodeURIComponent(token)}`, { method: "POST" });
+      const text = await res.text();
+      const d = text ? (JSON.parse(text) as { docsCardSlug?: string; error?: string }) : {};
+      if (res.ok && d.docsCardSlug) {
+        onRotated(d.docsCardSlug);
+        setConfirmRotate(false);
+      } else setError(d.error ?? `Couldn't replace the link (error ${res.status}).`);
+    } catch {
+      setError("Couldn't reach the server. Please try again.");
+    } finally {
+      setRotating(false);
     }
-    setLabel("");
-    await load();
   }
 
-  async function revoke(id: string) {
-    setBusy(true);
-    await fetch(`/api/card/grants?token=${encodeURIComponent(token)}&id=${encodeURIComponent(id)}`, { method: "DELETE" });
-    setBusy(false);
-    await load();
-  }
-
-  if (lockedTitles.length === 0) {
-    return (
-      <div className="rounded-xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-600">
-        <p className="font-medium text-stone-800">Sharing a resume with only some people?</p>
-        <p className="mt-1 text-xs">
-          Set any item above to <strong>Only with an unlock code</strong>. It stays off your public card, and you
-          release it per conversation with a code or a second QR.
-        </p>
-      </div>
-    );
-  }
+  const tab = (key: "open" | "docs", label: string) => (
+    <button
+      key={key}
+      type="button"
+      onClick={() => setWhich(key)}
+      className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium ${
+        which === key ? "bg-accent-800 text-white" : "bg-white text-stone-700 border border-stone-300"
+      }`}
+    >
+      {label}
+    </button>
+  );
 
   return (
-    <div className="rounded-xl border border-accent-200 bg-accent-50 p-4 space-y-4">
+    <section className="space-y-4 rounded-xl border border-stone-200 bg-white p-4">
       <div>
-        <h3 className="text-sm font-semibold text-accent-900">🔒 Share {lockedTitles.join(", ")}</h3>
-        <p className="mt-1 text-xs text-accent-900">
-          Anyone scanning your card sees your links, never these. Make a code when you want to hand{" "}
-          {lockedTitles.length === 1 ? "it" : "them"} to someone; it expires on its own.
+        <h2 className="font-semibold">Your two QR codes</h2>
+        <p className="mt-1 text-sm text-stone-600">
+          Show whichever suits the conversation. Both keep working; neither expires.
         </p>
       </div>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="text-xs text-accent-900">
-          <span className="block mb-1">Expires in</span>
-          <select
-            value={ttl}
-            onChange={(e) => setTtl(Number(e.target.value))}
-            className="rounded-lg border border-accent-300 bg-white px-2 py-1 text-xs"
-          >
-            {TTL_CHOICES.map((c) => (
-              <option key={c.minutes} value={c.minutes}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-xs text-accent-900">
-          <span className="block mb-1">People</span>
-          <select
-            value={maxUses}
-            onChange={(e) => setMaxUses(Number(e.target.value))}
-            className="rounded-lg border border-accent-300 bg-white px-2 py-1 text-xs"
-          >
-            {[1, 2, 3, 5, 10].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="text-xs text-accent-900 flex-1 min-w-[10rem]">
-          <span className="block mb-1">Note to yourself (optional)</span>
-          <input
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            placeholder="Stripe recruiter"
-            maxLength={60}
-            className="w-full rounded-lg border border-accent-300 bg-white px-2 py-1 text-xs"
-          />
-        </label>
-        <button
-          onClick={create}
-          disabled={busy}
-          className="rounded-lg bg-accent-700 px-4 py-2 text-sm font-medium text-white hover:bg-accent-800 disabled:opacity-50"
-        >
-          Create unlock code
-        </button>
+      <div className="flex gap-2">
+        {tab("open", "Open card")}
+        {tab("docs", "With documents")}
       </div>
 
-      <p aria-live="polite" className="text-xs text-red-700">
-        {error ?? ""}
-      </p>
+      {which === "docs" && docTitles.length === 0 && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          Nothing is set to <strong>Only my documents QR</strong> yet, so this card currently shows the same things as
+          the open one. Change an item&apos;s &ldquo;Who sees it&rdquo; above to put it here.
+        </p>
+      )}
 
-      {grants.length > 0 && (
-        <ul className="space-y-3">
-          {grants.map((g) => (
-            <li key={g.id} className="rounded-lg border border-accent-200 bg-white p-3">
-              <div className="flex items-center gap-3">
-                {qr[g.id] && (
-                  // eslint-disable-next-line @next/next/no-img-element -- locally generated data URL
-                  <img src={qr[g.id]} alt={`QR for unlock code ${g.code}`} className="h-24 w-24" />
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="font-mono text-2xl font-bold tracking-widest text-accent-900">{g.code}</p>
-                  <p className="text-xs text-stone-600">
-                    {g.uses} of {g.maxUses} used · expires {new Date(g.expiresAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
-                    {g.label ? ` · ${g.label}` : ""}
-                  </p>
-                  <p className="mt-1 text-xs text-stone-500">They scan this code, or type it on your card.</p>
-                </div>
-                <button onClick={() => revoke(g.id)} disabled={busy} className="text-xs text-red-600 underline disabled:opacity-50">
-                  revoke
+      {which === "docs" && docTitles.length > 0 && (
+        <p className="text-xs text-stone-600">
+          Includes: <strong>{docTitles.join(", ")}</strong>
+        </p>
+      )}
+
+      {qr && (
+        <div className="flex flex-col items-center gap-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={qr} alt={which === "docs" ? "QR code including documents" : "QR code, public items only"} className="h-48 w-48" />
+          <a href={url} className="break-all text-center text-xs text-accent-800 underline">
+            {url}
+          </a>
+        </div>
+      )}
+
+      <canvas ref={canvasRef} className="hidden" />
+
+      {which === "docs" && (
+        <div className="space-y-2 border-t border-stone-200 pt-3">
+          <p className="text-xs text-stone-600">
+            {docsViews === 0
+              ? "Not opened yet."
+              : `Opened ${docsViews} time${docsViews === 1 ? "" : "s"}${docsLastViewed ? `, last on ${docsLastViewed}` : ""}.`}
+          </p>
+          {!confirmRotate ? (
+            <button type="button" onClick={() => setConfirmRotate(true)} className="text-sm text-accent-800 underline">
+              Replace this link
+            </button>
+          ) : (
+            <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <p className="text-xs text-amber-900">
+                This creates a new documents QR and kills the old one everywhere: anything printed, screenshotted or
+                already forwarded stops working immediately. Your open card is unaffected. Use this if you think the
+                link got away from you.
+              </p>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={rotate}
+                  disabled={rotating}
+                  className="rounded-lg bg-accent-800 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+                >
+                  {rotating ? "Replacing…" : "Yes, replace it"}
+                </button>
+                <button type="button" onClick={() => setConfirmRotate(false)} className="text-sm text-stone-600 underline">
+                  Cancel
                 </button>
               </div>
-            </li>
-          ))}
-        </ul>
+            </div>
+          )}
+          {error && <p className="text-sm text-rose-700">{error}</p>}
+        </div>
       )}
-    </div>
+    </section>
   );
 }

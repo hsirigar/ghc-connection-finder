@@ -1,11 +1,9 @@
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { track } from "@/lib/track";
 import { CardActions } from "@/components/CardActions";
 import { CardItemIcon } from "@/components/CardIcons";
-import { UnlockPanel } from "@/components/UnlockPanel";
-import { checkUnlockCode, consumeGrant } from "@/lib/fileAccess";
+import { parseCardItems } from "@/lib/fileAccess";
 import { itemVisibility, type CardItem } from "@/lib/cardPresets";
 
 export const dynamic = "force-dynamic";
@@ -15,47 +13,32 @@ export const dynamic = "force-dynamic";
 // owner chose to share. Deliberately shows nothing else (no questionnaire
 // data), and only what the owner explicitly put on the card.
 //
-// Items marked "unlock" (documents, by default) are not rendered as links at
-// all unless the visitor arrived with a valid ?k= code that the owner handed
-// out for this conversation. "private" items never appear. The locked items'
-// file URLs are never emitted to an un-unlocked visitor, so the lock is not a
-// UI convention: there is nothing on the page to fish out.
-export default async function PublicCard({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<{ k?: string }>;
-}) {
+// One URL, two cards. The slug decides which:
+//   cardSlug     - the open card. Public items only.
+//   docsCardSlug - the same card plus items marked "docs" (a resume, say).
+//
+// An item marked "docs" is not merely hidden on the open card, it is absent:
+// its file URL is never emitted there, so there is nothing on the page to
+// fish out. "private" items appear on neither. Documents have no expiry and
+// no use cap by design, because the person who scans this at a booth may well
+// open it days later; the owner's protection is rotating the documents slug,
+// which kills every old copy at once.
+export default async function PublicCard({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { k } = await searchParams;
-  const a = await prisma.attendee.findUnique({ where: { cardSlug: slug } });
+  const a = await prisma.attendee.findFirst({
+    where: { OR: [{ cardSlug: slug }, { docsCardSlug: slug }] },
+  });
   if (!a || !a.emailVerified) notFound();
-  const items: CardItem[] = JSON.parse(a.cardItems);
-  track("card_viewed", { attendeeId: a.id });
 
-  const lockedItems = items.filter((it) => itemVisibility(it) === "unlock");
-
-  // An unlock counts once per visit that presents a valid code, not once per
-  // file fetched, so "3 uses" means three people.
-  let unlocked = false;
-  let unlockFailed = false;
-  if (k) {
-    const fwd = (await headers()).get("x-forwarded-for");
-    const ip = (fwd ? fwd.split(",")[0].trim() : "") || "unknown";
-    const result = await checkUnlockCode(ip, a.id, k);
-    if (result.ok) {
-      unlocked = true;
-      await consumeGrant(result.grantId);
-      track("card_unlocked", { attendeeId: a.id });
-    } else {
-      unlockFailed = true;
-    }
-  }
+  // Which of the two cards was scanned. Compared against the stored slug
+  // rather than inferred from anything in the request.
+  const showDocs = a.docsCardSlug === slug;
+  const items: CardItem[] = parseCardItems(a.cardItems);
+  track(showDocs ? "docs_card_viewed" : "card_viewed", { attendeeId: a.id });
 
   const visibleItems = items.filter((it) => {
     const v = itemVisibility(it);
-    return v === "public" || (v === "unlock" && unlocked);
+    return v === "public" || (v === "docs" && showDocs);
   });
 
   const allItems: (CardItem & { href: string })[] = [
@@ -64,7 +47,10 @@ export default async function PublicCard({
       ...it,
       href:
         it.kind === "document"
-          ? `/api/files/${it.fileId}${unlocked ? `?k=${encodeURIComponent(k ?? "")}` : ""}`
+          ? // The documents slug is the credential: /api/files re-checks that
+            // it really is this owner's documents card and that the file is
+            // still on it, so a stale or demoted file id stops resolving.
+            `/api/files/${it.fileId}?c=${encodeURIComponent(slug)}`
           : it.url!,
     })),
   ].filter((it) => it.href);
@@ -103,15 +89,11 @@ export default async function PublicCard({
         ))}
       </div>
 
-      {unlocked && lockedItems.length > 0 && (
+      {showDocs && visibleItems.some((it) => it.kind === "document") && (
         <p className="rounded-xl border border-accent-200 bg-accent-50 px-4 py-2 text-xs text-accent-900">
-          Unlocked for you: {lockedItems.map((it) => it.title).join(", ")}. Save {lockedItems.length === 1 ? "it" : "them"} now;
-          this code expires.
+          This card includes {a.name.split(" ")[0]}&apos;s documents. The link keeps working, so you can come back to it
+          later.
         </p>
-      )}
-
-      {!unlocked && (
-        <UnlockPanel slug={a.cardSlug} lockedTitles={lockedItems.map((it) => it.title)} failed={unlockFailed} />
       )}
 
       <CardActions

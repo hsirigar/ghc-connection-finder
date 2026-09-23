@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     ? existing.id
     : (
         await prisma.attendee.create({
-          data: { ...data, realEmail: a.realEmail, accessToken: newAccessToken(), cardSlug: newCardSlug() },
+          data: { ...data, realEmail: a.realEmail, accessToken: newAccessToken(), cardSlug: newCardSlug(), docsCardSlug: newCardSlug() },
         })
       ).id;
 

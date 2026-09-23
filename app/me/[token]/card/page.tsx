@@ -20,6 +20,9 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
   const { token } = use(params);
   const [state, setState] = useState<"loading" | "notfound" | "ok">("loading");
   const [slug, setSlug] = useState("");
+  const [docsSlug, setDocsSlug] = useState("");
+  const [docsViews, setDocsViews] = useState(0);
+  const [docsLastViewed, setDocsLastViewed] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [linkedinUrl, setLinkedinUrl] = useState("");
   const [photoFileId, setPhotoFileId] = useState<string | null>(null);
@@ -43,6 +46,9 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
       }
       const d = await res.json();
       setSlug(d.slug);
+      setDocsSlug(d.docsSlug ?? "");
+      setDocsViews(d.docsViews ?? 0);
+      setDocsLastViewed(d.docsLastViewed ?? null);
       setName(d.name);
       setLinkedinUrl(d.linkedinUrl);
       setPhotoFileId(d.photoFileId);
@@ -105,7 +111,7 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
       }
       // Documents land locked by default: a resume should never be on a
       // public URL because someone forgot to change a setting.
-      await save([...items, { id, kind: "document", title: newTitle.trim(), fileId: d.fileId, visibility: "unlock" }]);
+      await save([...items, { id, kind: "document", title: newTitle.trim(), fileId: d.fileId, visibility: "docs" }]);
     } else if (addMode === "preset" && presetKind) {
       const preset = CARD_PRESETS.find((p) => p.kind === presetKind)!;
       await save([...items, { id, kind: preset.kind, title: preset.label, url: newUrl }]);
@@ -238,13 +244,13 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
                       vis === "public" ? "border-stone-300 text-stone-700" : "border-accent-300 bg-accent-50 text-accent-900"
                     }`}
                   >
-                    {(["public", "unlock", "private"] as CardVisibility[]).map((v) => (
+                    {(["public", "docs", "private"] as CardVisibility[]).map((v) => (
                       <option key={v} value={v}>
                         {VISIBILITY_LABELS[v]}
                       </option>
                     ))}
                   </select>
-                  {vis === "unlock" && <span className="text-xs text-accent-800">🔒 released per person, below</span>}
+                  {vis === "docs" && <span className="text-xs text-accent-800">on your documents QR only</span>}
                 </div>
               </div>
             );
@@ -260,7 +266,15 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
           </button>
         )}
 
-        <ShareExtras token={token} slug={slug} lockedTitles={items.filter((it) => itemVisibility(it) === "unlock").map((it) => it.title)} />
+        <ShareExtras
+          token={token}
+          slug={slug}
+          docsSlug={docsSlug}
+          docTitles={items.filter((it) => itemVisibility(it) === "docs").map((it) => it.title)}
+          docsViews={docsViews}
+          docsLastViewed={docsLastViewed}
+          onRotated={setDocsSlug}
+        />
 
         {addMode === "choose" && (
           <div className="rounded-xl border border-accent-200 bg-accent-50/50 p-4 space-y-2">

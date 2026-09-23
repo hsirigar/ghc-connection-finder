@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { jsonError, zodMessage } from "@/lib/api";
-import { itemVisibility, normalizeItemUrl, MAX_CARD_ITEMS } from "@/lib/cardPresets";
+import { itemVisibility, type CardVisibility, normalizeItemUrl, MAX_CARD_ITEMS } from "@/lib/cardPresets";
 import { track } from "@/lib/track";
 
 // The attendee's own QR intro card (token-authed).
@@ -16,12 +16,29 @@ async function attendeeFromToken(req: Request) {
 export async function GET(req: Request) {
   const me = await attendeeFromToken(req);
   if (!me) return jsonError(401, "Invalid or missing token");
+  // Open-count for the documents card. Read from the analytics table rather
+  // than a counter column: it is already written on every view, and the owner
+  // noticing an unexpected number is the only way a leaked link gets caught.
+  const docsViews = await prisma.appEvent.count({
+    where: { name: "docs_card_viewed", meta: { contains: `"${me.id}"` } },
+  });
+  const lastView = docsViews
+    ? await prisma.appEvent.findFirst({
+        where: { name: "docs_card_viewed", meta: { contains: `"${me.id}"` } },
+        orderBy: { createdAt: "desc" },
+        select: { createdAt: true },
+      })
+    : null;
+
   return NextResponse.json({
     slug: me.cardSlug,
+    docsSlug: me.docsCardSlug,
     name: me.name,
     linkedinUrl: me.linkedinUrl,
     photoFileId: me.photoFileId,
     items: JSON.parse(me.cardItems),
+    docsViews,
+    docsLastViewed: lastView ? lastView.createdAt.toISOString().slice(0, 10) : null,
   });
 }
 
@@ -31,7 +48,9 @@ const itemSchema = z.object({
   title: z.string().trim().min(1).max(40),
   url: z.string().max(500).optional(),
   fileId: z.string().max(40).optional(),
-  visibility: z.enum(["public", "unlock", "private"]).optional(),
+  // "unlock" is the retired name for "docs"; accepted so a stale client
+  // tab cannot fail to save, normalized immediately below.
+  visibility: z.enum(["public", "docs", "private", "unlock"]).optional(),
 });
 
 export async function PUT(req: Request) {
@@ -53,8 +72,11 @@ export async function PUT(req: Request) {
   const clean = [];
   for (const item of parsed.data.items) {
     // Visibility is stored explicitly on every item; itemVisibility() supplies
-    // the default (documents "unlock", links "public") for anything older.
-    const visibility = item.visibility ?? itemVisibility(item);
+    // the default (documents "docs", links "public") for anything older.
+    // Normalize the retired "unlock" value on the way in so it never gets
+    // written back to the column again.
+    const stated: CardVisibility | undefined = item.visibility === "unlock" ? "docs" : item.visibility;
+    const visibility = stated ?? itemVisibility({ kind: item.kind, visibility: stated });
     if (item.kind === "document") {
       if (!item.fileId || !myFiles.has(item.fileId)) return jsonError(400, `Document "${item.title}" has no valid file`);
       clean.push({ id: item.id, kind: "document", title: item.title, fileId: item.fileId, visibility });

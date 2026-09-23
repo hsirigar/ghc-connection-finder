@@ -70,6 +70,11 @@ model Attendee {
   // stays shareable even if directory visibility is off), profile photo, and
   // the user-curated list of links/documents as JSON.
   cardSlug    String  @unique @map("card_slug")
+  // Second, separate QR: the same card plus the items marked "docs" (resume
+  // and friends). Its own slug so it can be rotated on its own, which is what
+  // replaced unlock codes as the safety mechanism: the link is permanent for
+  // the recruiter who opens it next week, and one tap kills it if it leaks.
+  docsCardSlug String @unique @map("docs_card_slug")
   photoFileId String? @map("photo_file_id")
   cardItems   String  @default("[]") @map("card_items")
 

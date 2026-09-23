@@ -3,13 +3,18 @@
 // it always comes from the profile and leads the card.
 
 /**
- * Who sees an item when someone scans the card.
- *   public  - shown to anyone who scans (the default for links)
- *   unlock  - listed but locked; released only by a live unlock code
- *             (the default for documents, so a resume is never on a public URL)
- *   private - not on the card at all; kept to send to specific people later
+ * Who sees an item when someone scans a card. Every attendee has two QR codes
+ * and this chooses which of them an item appears on.
+ *   public  - on both cards, so anyone who scans either sees it
+ *   docs    - only on the documents QR (the default for documents, so a resume
+ *             is never on the card you show to everyone)
+ *   private - on neither card; kept to send to specific people later
+ *
+ * "docs" was called "unlock" until September 2026, when per-conversation
+ * unlock codes were replaced by a second QR. Stored cards may still carry the
+ * old value, so itemVisibility() maps it.
  */
-export type CardVisibility = "public" | "unlock" | "private";
+export type CardVisibility = "public" | "docs" | "private";
 
 export type CardItem = {
   id: string;
@@ -22,19 +27,22 @@ export type CardItem = {
 
 /**
  * Visibility of an item, filling in the default for cards saved before the
- * field existed. Documents default to "unlock" rather than "public": that is
- * a deliberate one-way change in behaviour for older cards, because the
- * alternative is leaving resumes on guessable public URLs.
+ * field existed and translating the retired "unlock" value. Documents default
+ * to "docs" rather than "public", because the alternative is leaving resumes
+ * on the card handed to everyone.
  */
 export function itemVisibility(item: Pick<CardItem, "kind" | "visibility">): CardVisibility {
+  // Cards written before the two-QR change stored "unlock". Same intent:
+  // not on the open card.
+  if ((item.visibility as string) === "unlock") return "docs";
   if (item.visibility) return item.visibility;
-  return item.kind === "document" ? "unlock" : "public";
+  return item.kind === "document" ? "docs" : "public";
 }
 
 export const VISIBILITY_LABELS: Record<CardVisibility, string> = {
   public: "Everyone who scans",
-  unlock: "Only with an unlock code",
-  private: "Nobody (hidden from the card)",
+  docs: "Only my documents QR",
+  private: "Nobody (hidden from both cards)",
 };
 
 export const CARD_PRESETS: { kind: string; label: string; placeholder: string; scheme?: "mailto" | "tel" }[] = [
