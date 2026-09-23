@@ -16,7 +16,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
   if (!t || t.usedAt || expired) {
     return (
       <div className="mx-auto max-w-md text-center space-y-3 py-12">
-        <h1 className="text-xl font-semibold">
+        <h1>
           {!t ? "Invalid link" : t.usedAt ? "Link already used" : "Link expired"}
         </h1>
         <p className="text-sm text-stone-600">

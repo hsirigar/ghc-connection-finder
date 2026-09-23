@@ -42,7 +42,7 @@ export default async function SpeakerDetail({ params }: { params: Promise<{ id: 
       <ProfileSection title="Sessions">
         <div className="space-y-3">
           {s.sessions.map((x) => (
-            <div key={x.id} className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm space-y-2">
+            <div key={x.id} className="rounded-xl border border-stone-200 bg-white p-4 space-y-2">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="font-medium">{x.sessionTitle}</p>

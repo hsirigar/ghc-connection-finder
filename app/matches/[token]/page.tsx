@@ -26,7 +26,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
   if (!attendee) {
     return (
       <div className="mx-auto max-w-md text-center py-12 space-y-2">
-        <h1 className="text-xl font-semibold">Page not found</h1>
+        <h1>Page not found</h1>
         <p className="text-sm text-stone-600">This match link is invalid or the profile was deleted.</p>
       </div>
     );
@@ -35,7 +35,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
   if (!attendee.emailVerified) {
     return (
       <div className="mx-auto max-w-md text-center py-12 space-y-2">
-        <h1 className="text-xl font-semibold">Almost there</h1>
+        <h1>Almost there</h1>
         <p className="text-sm text-stone-600">Verify your email first. Check your inbox (and spam folder) for the confirmation link.</p>
       </div>
     );
@@ -150,7 +150,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
     return (
       <div className="mx-auto max-w-xl py-12 text-center space-y-4">
         <TokenSaver token={token} />
-        <h1 className="text-2xl font-bold">Add your interests to get matches, {firstName}</h1>
+        <h1>Add your interests to get matches, {firstName}</h1>
         <p className="text-sm text-stone-600">
           You signed up for a QR card, so we don&apos;t have your goals and interests yet. Tell us what you&apos;re
           after at GHC and we&apos;ll match you to the right speakers, sessions, companies, and people.
@@ -171,7 +171,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
     <div className="space-y-10">
       <TokenSaver token={token} />
       <div className="rounded-xl bg-accent-50 border border-accent-100 p-6">
-        <h1 className="text-2xl font-bold">Your GHC matches, {firstName}</h1>
+        <h1>Your GHC matches, {firstName}</h1>
         <p className="text-sm text-stone-600 mt-1">
           Matched from your interests: strongest first, and only what clears the match threshold (no padding).
           <strong> Bookmark this page</strong>. This link is your private key, and matches refresh as new speakers,

@@ -70,7 +70,7 @@ export default async function PublicCard({ params }: { params: Promise<{ slug: s
         </div>
       )}
       <div>
-        <h1 className="text-2xl font-bold">{a.name}</h1>
+        <h1>{a.name}</h1>
         <p className="text-sm text-stone-500">{a.eventRole === "speaker" ? "Speaker · " : ""}Grace Hopper Celebration 2026</p>
       </div>
 
@@ -81,7 +81,7 @@ export default async function PublicCard({ params }: { params: Promise<{ slug: s
             href={it.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex flex-col items-center gap-1.5 rounded-xl border border-stone-200 bg-white p-4 shadow-sm hover:border-accent-400 hover:shadow transition"
+            className="flex flex-col items-center gap-1.5 rounded-xl border border-stone-200 bg-white p-4 hover:border-accent-400 transition"
           >
             <CardItemIcon kind={it.kind} title={it.title} />
             <span className="text-xs text-stone-700 break-words w-full">{it.title}</span>

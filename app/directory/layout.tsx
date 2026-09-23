@@ -5,7 +5,7 @@ export default function DirectoryLayout({ children }: { children: React.ReactNod
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Browse the full directory</h1>
+        <h1>Browse the full directory</h1>
         <p className="text-sm text-stone-600 mt-1">Everything listed, independent of your matches. Search and filter freely.</p>
       </div>
       <nav className="flex gap-2 border-b border-stone-200 pb-px">

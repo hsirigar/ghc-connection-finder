@@ -208,7 +208,7 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
   if (state === "notfound" || !contact)
     return (
       <div className="mx-auto max-w-md text-center py-12 space-y-2">
-        <h1 className="text-xl font-semibold">Not found</h1>
+        <h1>Not found</h1>
         <p className="text-sm text-stone-600">This person isn&apos;t in your list or the link is invalid.</p>
       </div>
     );
@@ -221,7 +221,7 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
 
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">{contact.name}</h1>
+          <h1>{contact.name}</h1>
           <p className="text-sm text-stone-600">{[contact.roleLabel, contact.company, `met at ${contact.eventName}`].filter(Boolean).join(" · ")}</p>
           {contact.linkedinUrl && (
             <a href={contact.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-accent-800 underline">
@@ -235,7 +235,7 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
       </div>
 
       {/* Add a note */}
-      <section className="rounded-2xl border-2 border-accent-300 bg-accent-50 p-4 space-y-3 shadow-sm">
+      <section className="rounded-2xl border-2 border-accent-300 bg-accent-50 p-4 space-y-3">
         <h2 className="font-semibold text-base text-accent-900">🎙 Capture what happened</h2>
         <VoiceNote token={token} onTranscript={(t) => setNote((n) => (n ? `${n} ${t}` : t))} />
         <TextArea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={4000} placeholder="What did you talk about? Any commitments or next steps?" />

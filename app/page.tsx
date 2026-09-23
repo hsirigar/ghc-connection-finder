@@ -4,43 +4,43 @@ import Link from "next/link";
 export default function Home() {
   return (
     <div className="space-y-10">
-      <section className="text-center space-y-4 pt-6">
-        <h1 className="text-4xl font-bold tracking-tight">
-          Make GHC count <span className="text-accent-700">before you get there</span>
-        </h1>
-        <p className="mx-auto max-w-2xl text-stone-600">
-          Answer a short questionnaire and get a personal shortlist of the speakers, sessions, recruiting companies,
-          and fellow attendees most worth your limited time at the Grace Hopper Celebration.
-        </p>
-        <p className="text-sm text-stone-500">
-          <Link href="/event" className="text-accent-800 underline">
+      <section className="max-w-3xl space-y-5 pt-6">
+        <p className="text-xs uppercase tracking-[0.18em] text-stone-500">
+          <Link href="/event" className="hover:text-accent-800">
             Anaheim Convention Center · October 27–30, 2026 →
           </Link>
+        </p>
+        <h1>
+          Make GHC count <span className="text-accent-700">before you get there</span>
+        </h1>
+        <p className="max-w-2xl text-stone-600">
+          Answer a short questionnaire and get a personal shortlist of the speakers, sessions, recruiting companies,
+          and fellow attendees most worth your limited time at the Grace Hopper Celebration.
         </p>
       </section>
 
       <section className="grid gap-4 sm:grid-cols-3">
         <Link
           href="/attend"
-          className="rounded-xl border border-stone-200 bg-white p-6 shadow-sm hover:border-accent-400 hover:shadow transition"
+          className="rounded-lg border border-accent-300 bg-accent-50 p-6 transition-colors hover:border-accent-600"
         >
-          <h2 className="font-semibold text-lg mb-1">I&apos;m attending</h2>
+          <h2 className="mb-1">I&apos;m attending</h2>
           <p className="text-sm text-stone-600">
             Tell us your goals and interests; get matched to sessions, companies, and people.
           </p>
         </Link>
         <Link
           href="/speak"
-          className="rounded-xl border border-stone-200 bg-white p-6 shadow-sm hover:border-accent-400 hover:shadow transition"
+          className="rounded-lg border border-stone-200 bg-white p-6 transition-colors hover:border-accent-500"
         >
-          <h2 className="font-semibold text-lg mb-1">I&apos;m speaking or leading a workshop</h2>
+          <h2 className="mb-1">I&apos;m speaking or leading a workshop</h2>
           <p className="text-sm text-stone-600">Claim your listing or add yourself so attendees can find you.</p>
         </Link>
         <Link
           href="/other"
-          className="rounded-xl border border-stone-200 bg-white p-6 shadow-sm hover:border-accent-400 hover:shadow transition"
+          className="rounded-lg border border-stone-200 bg-white p-6 transition-colors hover:border-accent-500"
         >
-          <h2 className="font-semibold text-lg mb-1">I&apos;m something else</h2>
+          <h2 className="mb-1">I&apos;m something else</h2>
           <p className="text-sm text-stone-600">
             Volunteer, booth staff, press, faculty… get a QR card and keep track of everyone you meet.
           </p>

@@ -106,7 +106,7 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
   if (loaded === "notfound")
     return (
       <div className="mx-auto max-w-md text-center py-12 space-y-2">
-        <h1 className="text-xl font-semibold">Page not found</h1>
+        <h1>Page not found</h1>
         <p className="text-sm text-stone-600">This link is invalid or the profile was deleted.</p>
       </div>
     );
@@ -117,7 +117,7 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
     <div className="space-y-8">
       <TokenSaver token={token} />
       <div className="rounded-xl bg-accent-50 border border-accent-100 p-6">
-        <h1 className="text-2xl font-bold">My people</h1>
+        <h1>My people</h1>
         <p className="text-sm text-stone-600 mt-1">
           Everyone you meet at GHC, what you discussed, and who to follow up with. Private to you.
         </p>
@@ -201,7 +201,7 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
 
       {/* People list + search */}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">👥 People ({contacts.length})</h2>
+        <h2>👥 People ({contacts.length})</h2>
         <form onSubmit={runSearch} className="flex gap-2">
           <input
             className={inputClass}
@@ -220,7 +220,7 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
         {contacts.length === 0 && <Notice kind="info">No one yet. Tap &quot;Add someone I met&quot; after your next conversation.</Notice>}
         <div className="grid gap-3 sm:grid-cols-2">
           {shown.map((c) => (
-            <Link key={c.id} href={`/people/${token}/${c.id}`} className="block rounded-xl border border-stone-200 bg-white p-4 shadow-sm hover:border-accent-400 hover:shadow transition">
+            <Link key={c.id} href={`/people/${token}/${c.id}`} className="block rounded-xl border border-stone-200 bg-white p-4 hover:border-accent-400 transition">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-medium text-accent-900">{c.name}</p>

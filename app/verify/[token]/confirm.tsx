@@ -78,7 +78,7 @@ export function VerifyConfirm({ token, purpose, entityType }: { token: string; p
     return (
       <div className="mx-auto max-w-md py-12 space-y-4">
         <Notice kind="success">Email verified! One last thing:</Notice>
-        <h1 className="text-xl font-semibold">Create a password</h1>
+        <h1>Create a password</h1>
         <p className="text-sm text-stone-600">
           So you can log in at any time with your email, from any device, without hunting for this link.
         </p>
@@ -107,7 +107,7 @@ export function VerifyConfirm({ token, purpose, entityType }: { token: string; p
 
   return (
     <div className="mx-auto max-w-md text-center space-y-4 py-12">
-      <h1 className="text-xl font-semibold">{isDelete ? "Confirm deletion" : "Confirm your email"}</h1>
+      <h1>{isDelete ? "Confirm deletion" : "Confirm your email"}</h1>
       <p className="text-sm text-stone-600">
         {isDelete
           ? `This permanently deletes your ${entityType} data from Notecard. This cannot be undone.`

@@ -16,7 +16,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   if (!authed) {
     return (
       <div className="mx-auto max-w-md py-12 space-y-4">
-        <h1 className="text-xl font-semibold">Admin</h1>
+        <h1>Admin</h1>
         <form method="GET" className="flex gap-2">
           <input name="adminToken" type="password" placeholder="Admin token" className="flex-1 rounded-lg border border-stone-300 px-3 py-2 text-sm" />
           <button className="rounded-lg bg-accent-700 px-4 py-2 text-sm text-white">Enter</button>
@@ -69,7 +69,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-bold">Moderation</h1>
+        <h1>Moderation</h1>
         <AdminControls adminToken={adminToken!} />
       </div>
       <p className="text-xs text-stone-500">

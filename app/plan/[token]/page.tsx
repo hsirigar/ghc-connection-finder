@@ -129,7 +129,7 @@ export default function PlanPage({ params }: { params: Promise<{ token: string }
   if (notFound)
     return (
       <div className="mx-auto max-w-md text-center py-12 space-y-2">
-        <h1 className="text-xl font-semibold">Page not found</h1>
+        <h1>Page not found</h1>
         <p className="text-sm text-stone-600">This link is invalid or the profile was deleted.</p>
       </div>
     );
@@ -144,7 +144,7 @@ export default function PlanPage({ params }: { params: Promise<{ token: string }
     <div className="space-y-8">
       <TokenSaver token={token} />
       <div className="rounded-xl bg-accent-50 border border-accent-100 p-6 space-y-2">
-        <h1 className="text-2xl font-bold">My GHC plan</h1>
+        <h1>My GHC plan</h1>
         <p className="text-sm text-stone-600">
           Private to you. Add items from your{" "}
           <Link href={`/matches/${token}`} className="underline text-accent-800">
@@ -185,7 +185,7 @@ export default function PlanPage({ params }: { params: Promise<{ token: string }
       {schedule.length > 0 && (
         <section className="space-y-3">
           <div>
-            <h2 className="text-lg font-semibold">Now / next</h2>
+            <h2>Now / next</h2>
             <p className="text-sm text-stone-500">Your upcoming planned sessions, soonest first. Live during the event.</p>
           </div>
           <div className="space-y-2">
@@ -218,7 +218,7 @@ export default function PlanPage({ params }: { params: Promise<{ token: string }
           <section key={sec.title} className={`space-y-3 rounded-2xl border ${sec.accent} bg-white p-4`}>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold">
+                <h2>
                   {sec.icon} {sec.title}
                 </h2>
                 <p className="text-sm text-stone-500">{sec.blurb}</p>
@@ -277,7 +277,7 @@ function PlanCard({
       : null;
 
   return (
-    <div className={`rounded-xl border p-4 shadow-sm ${done ? "border-green-200 bg-green-50/50" : "border-stone-200 bg-white"}`}>
+    <div className={`rounded-xl border p-4 ${done ? "border-green-200 bg-green-50/50" : "border-stone-200 bg-white"}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className={`font-medium ${done ? "line-through text-stone-400" : ""}`}>

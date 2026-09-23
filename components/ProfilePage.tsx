@@ -24,7 +24,7 @@ export function ProfileShell({
       </Link>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">{title}</h1>
+          <h1>{title}</h1>
           {subtitle && <p className="text-sm text-stone-600 mt-1">{subtitle}</p>}
         </div>
         {badge && <span className="shrink-0 rounded-full bg-stone-100 text-stone-600 text-xs px-2.5 py-1">{badge}</span>}

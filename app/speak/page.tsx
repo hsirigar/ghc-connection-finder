@@ -41,7 +41,7 @@ export default function SpeakPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">I&apos;m speaking or leading a workshop</h1>
+        <h1>I&apos;m speaking or leading a workshop</h1>
         <p className="text-sm text-stone-600 mt-1">First, check whether you&apos;re already listed (we import the official session catalog).</p>
       </div>
 
@@ -235,7 +235,7 @@ function AddSpeakerForm({ onBack, onClaim }: { onBack: () => void; onClaim: (d: 
       }}
       className="space-y-5"
     >
-      <h2 className="font-semibold text-lg">Add yourself as a speaker</h2>
+      <h2>Add yourself as a speaker</h2>
       <Field label="Name" required>
         <TextInput value={form.name} onChange={set("name")} required maxLength={120} />
       </Field>

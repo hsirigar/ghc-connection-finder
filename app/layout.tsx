@@ -1,18 +1,34 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Fraunces, Public_Sans } from "next/font/google";
 import { NavBar } from "@/components/NavBar";
 import { PwaRegister } from "@/components/PwaRegister";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Type is the fastest way a page announces what made it.
+//
+// This ran on Geist, which is Vercel's typeface and ships in the Next.js
+// starter, so it is the house face of every generated app. Nothing else on
+// the page signals "template" as loudly or as instantly.
+//
+// Fraunces is an old-style serif with optical sizing and a deliberate wonk:
+// it has a voice, which is the entire point, and it reads as editorial rather
+// than product. Used only for headings, where character costs nothing.
+//
+// Public Sans carries the body. Open, neutral, plainly legible at small
+// sizes, and specifically not Inter or Geist, which are the two faces a
+// reader has already seen on a hundred generated pages this year.
+const display = Fraunces({
+  variable: "--font-display",
   subsets: ["latin"],
+  axes: ["SOFT", "WONK", "opsz"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const body = Public_Sans({
+  variable: "--font-body",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -44,7 +60,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${display.variable} ${body.variable} h-full antialiased`}>
       <body className="min-h-screen flex flex-col">
         <PwaRegister />
         <header className="border-b border-stone-200 bg-white">

@@ -13,7 +13,7 @@ export default function AboutPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-8">
       <div>
-        <h1 className="text-2xl font-bold">About this site</h1>
+        <h1>About this site</h1>
         <p className="text-sm text-stone-600 mt-1">
           This is an independent, community-built tool and is not affiliated with or endorsed by AnitaB.org or the
           Grace Hopper Celebration.
@@ -21,7 +21,7 @@ export default function AboutPage() {
       </div>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">What this is</h2>
+        <h2>What this is</h2>
         <p className="text-sm text-stone-700 leading-relaxed">
           GHC is huge, and most people only work out who they should have met on the flight home. This site covers the
           whole arc of the conference.
@@ -46,7 +46,7 @@ export default function AboutPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">How AI is used, and what leaves this site</h2>
+        <h2>How AI is used, and what leaves this site</h2>
         <div className="rounded-xl border border-accent-200 bg-accent-50 p-4 space-y-3 text-sm text-stone-800">
           <p>
             Some features send text or audio to a third-party AI provider to do their work. This is the honest list of
@@ -83,7 +83,7 @@ export default function AboutPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Privacy</h2>
+        <h2>Privacy</h2>
         <ul className="space-y-2 text-sm text-stone-700">
           <li className="rounded-lg border border-stone-200 bg-white px-4 py-3">
             Your <strong>email</strong> is used only for verification and for sending you your own link. It is never
@@ -128,7 +128,7 @@ export default function AboutPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Rules of use</h2>
+        <h2>Rules of use</h2>
         <ul className="list-disc pl-5 space-y-1 text-sm text-stone-700">
           <li>
             <strong>No impersonation.</strong> Claiming or creating a listing as someone you are not leads to immediate
@@ -142,7 +142,7 @@ export default function AboutPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Where the data comes from</h2>
+        <h2>Where the data comes from</h2>
         <p className="text-sm text-stone-700 leading-relaxed">
           Speaker and session listings are imported weekly from the public GHC session catalog and merged with
           self-registered entries. Companies and attendees add themselves. If a listing about you is wrong or you want

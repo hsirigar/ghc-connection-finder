@@ -10,7 +10,7 @@ export default function EventInfoPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-8">
       <div>
-        <h1 className="text-2xl font-bold">GHC 26: when &amp; where</h1>
+        <h1>GHC 26: when &amp; where</h1>
         <p className="text-sm text-stone-600 mt-1">The practical facts, all in one place.</p>
       </div>
 
@@ -31,7 +31,7 @@ export default function EventInfoPage() {
       </section>
 
       <section className="space-y-2 text-sm text-stone-700 leading-relaxed">
-        <h2 className="text-lg font-semibold text-stone-900">Getting there</h2>
+        <h2 className="text-stone-900">Getting there</h2>
         <ul className="list-disc pl-5 space-y-1">
           <li>
             <strong>Nearest airports:</strong> John Wayne/Orange County (SNA, ~15 min) is closest; Los Angeles (LAX,
@@ -52,7 +52,7 @@ export default function EventInfoPage() {
       </section>
 
       <section className="space-y-2 text-sm text-stone-700 leading-relaxed">
-        <h2 className="text-lg font-semibold text-stone-900">Where to find room &amp; booth locations in this app</h2>
+        <h2 className="text-stone-900">Where to find room &amp; booth locations in this app</h2>
         <ul className="list-disc pl-5 space-y-1">
           <li>
             <strong>Session rooms</strong> appear on every session card, your{" "}
@@ -72,7 +72,7 @@ export default function EventInfoPage() {
       </section>
 
       <section className="space-y-2 text-sm text-stone-700 leading-relaxed">
-        <h2 className="text-lg font-semibold text-stone-900">Day-of tips</h2>
+        <h2 className="text-stone-900">Day-of tips</h2>
         <ul className="list-disc pl-5 space-y-1">
           <li>
             <strong>Install this app on your phone</strong> (browser menu → &quot;Add to Home Screen&quot;): your
@@ -88,7 +88,7 @@ export default function EventInfoPage() {
       </section>
 
       <section className="space-y-2 text-sm text-stone-700">
-        <h2 className="text-lg font-semibold text-stone-900">Official resources</h2>
+        <h2 className="text-stone-900">Official resources</h2>
         <p>
           Registration, FAQs, accessibility info, and policies live on{" "}
           <a href="https://ghc.anitab.org" target="_blank" rel="noopener noreferrer" className="text-accent-800 underline">

@@ -80,7 +80,7 @@ export default function MyProfilePage({ params }: { params: Promise<{ token: str
   if (loaded === "notfound")
     return (
       <div className="mx-auto max-w-md text-center py-12 space-y-2">
-        <h1 className="text-xl font-semibold">Page not found</h1>
+        <h1>Page not found</h1>
         <p className="text-sm text-stone-600">This link is invalid or the profile was deleted.</p>
       </div>
     );
@@ -91,7 +91,7 @@ export default function MyProfilePage({ params }: { params: Promise<{ token: str
         <Link href={`/matches/${token}`} className="text-sm text-accent-800 underline">
           ← Back to my matches
         </Link>
-        <h1 className="text-2xl font-bold mt-2">My profile</h1>
+        <h1 className="mt-2">My profile</h1>
         <p className="text-sm text-stone-600 mt-1">
           Private to you; other attendees never see these (except the two fields marked as shared). Save and your
           matches recompute immediately.
@@ -154,7 +154,7 @@ function PasswordSection({ token }: { token: string }) {
   return (
     <div className="border-t border-stone-200 pt-6 space-y-4">
       <div>
-        <h2 className="text-lg font-semibold">Account password</h2>
+        <h2>Account password</h2>
         <p className="text-sm text-stone-600">
           Lets you log in anytime at the Log in page with your email, no link needed. Setting a new one replaces the
           old.

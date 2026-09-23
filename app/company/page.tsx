@@ -41,7 +41,7 @@ export default function CompanyPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">My company is recruiting at GHC</h1>
+        <h1>My company is recruiting at GHC</h1>
         <p className="text-sm text-stone-600 mt-1">First, search for your company. It may already be listed.</p>
       </div>
 
@@ -231,7 +231,7 @@ function AddCompanyForm({ onBack, onClaim }: { onBack: () => void; onClaim: (d: 
       }}
       className="space-y-5"
     >
-      <h2 className="font-semibold text-lg">Add your company</h2>
+      <h2>Add your company</h2>
       <Field label="Company name" required>
         <TextInput value={form.name} onChange={set("name")} required maxLength={120} />
       </Field>

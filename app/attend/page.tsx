@@ -35,7 +35,7 @@ export default function AttendPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Get your GHC matches</h1>
+        <h1>Get your GHC matches</h1>
         <p className="text-sm text-stone-600 mt-1">
           Mostly taps, almost no typing (~4 minutes). The more you answer, the sharper your session, company, and
           people matches. Your answers stay private; matching uses them, people never see them.

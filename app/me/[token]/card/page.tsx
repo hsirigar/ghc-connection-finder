@@ -138,7 +138,7 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
   if (state === "notfound")
     return (
       <div className="mx-auto max-w-md text-center py-12 space-y-2">
-        <h1 className="text-xl font-semibold">Page not found</h1>
+        <h1>Page not found</h1>
         <p className="text-sm text-stone-600">This link is invalid or the profile was deleted.</p>
       </div>
     );
@@ -150,7 +150,7 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
         <Link href={`/matches/${token}`} className="text-sm text-accent-800 underline">
           ← Back to my matches
         </Link>
-        <h1 className="text-2xl font-bold mt-2">My QR intro card</h1>
+        <h1 className="mt-2">My QR intro card</h1>
         <p className="text-sm text-stone-600 mt-1">
           Show this code to anyone you meet at GHC; scanning opens your card with exactly the links you choose to
           share. Save it to your phone or print it on a badge insert.
@@ -205,7 +205,7 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
       </div>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">What&apos;s on your card</h2>
+        <h2>What&apos;s on your card</h2>
         <div className="space-y-2">
           <div className="flex items-center gap-3 rounded-lg border border-stone-200 bg-stone-50 px-4 py-3">
             <CardItemIcon kind="linkedin" title="LinkedIn" />

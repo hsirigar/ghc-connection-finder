@@ -67,7 +67,7 @@ export function FilterableDirectory({ cards, searchPlaceholder }: { cards: Direc
           <Link
             key={c.id}
             href={c.href}
-            className="block rounded-xl border border-stone-200 bg-white p-4 shadow-sm hover:border-accent-400 hover:shadow transition"
+            className="block rounded-xl border border-stone-200 bg-white p-4 hover:border-accent-400 transition"
           >
             <div className="flex items-start justify-between gap-2">
               <div>

@@ -37,7 +37,7 @@ export default function AttendeesDirectory() {
   if (state === "unauthed") {
     return (
       <div className="rounded-xl border border-stone-200 bg-white p-8 text-center space-y-3">
-        <h2 className="font-semibold text-lg">The attendee list is for attendees</h2>
+        <h2>The attendee list is for attendees</h2>
         <p className="text-sm text-stone-600 mx-auto max-w-md">
           To browse fellow attendees, sign up and verify your email; then open your match page once, and this list
           unlocks. Speakers, sessions, and companies stay open to everyone.

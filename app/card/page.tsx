@@ -53,7 +53,7 @@ export default function CardSignupPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Create your QR intro card</h1>
+        <h1>Create your QR intro card</h1>
         <p className="text-sm text-stone-600 mt-1">
           No questionnaire. Just the basics, then build a card with your LinkedIn, GitHub, resume, and anything else,
           ready to share by QR the moment you meet someone.

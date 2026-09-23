@@ -41,7 +41,7 @@ export function MatchSection({
   return (
     <section className="space-y-3">
       <div>
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <h2>{title}</h2>
         <p className="text-sm text-stone-500">{blurb}</p>
       </div>
       {cards.length === 0 ? (
@@ -107,10 +107,10 @@ function MatchCard({ card: c }: { card: MatchCardData }) {
     </>
   );
 
-  const cls = "rounded-xl border border-stone-200 bg-white p-4 shadow-sm";
+  const cls = "rounded-xl border border-stone-200 bg-white p-4";
   if (c.href) {
     return (
-      <Link href={c.href} className={`${cls} block hover:border-accent-400 hover:shadow transition`}>
+      <Link href={c.href} className={`${cls} block hover:border-accent-400 transition`}>
         {inner}
       </Link>
     );

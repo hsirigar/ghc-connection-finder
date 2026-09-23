@@ -30,7 +30,7 @@ export default function DeleteMyDataPage() {
   return (
     <div className="mx-auto max-w-md space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Delete my data</h1>
+        <h1>Delete my data</h1>
         <p className="text-sm text-stone-600 mt-1">
           Enter the email you signed up with and we&apos;ll send a confirmation link that permanently deletes
           everything associated with it - attendee profile, speaker listing, and/or company listing.

@@ -79,7 +79,7 @@ export default function LoginPage() {
   return (
     <div className="mx-auto max-w-md space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">{mode === "login" ? "Log in" : "Recover access"}</h1>
+        <h1>{mode === "login" ? "Log in" : "Recover access"}</h1>
         <p className="text-sm text-stone-600 mt-1">
           {mode === "login"
             ? "Pick up where you left off: matches, plan, and QR card."

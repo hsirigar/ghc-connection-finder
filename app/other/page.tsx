@@ -61,7 +61,7 @@ export default function OtherSignupPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">I&apos;m at GHC as something else</h1>
+        <h1>I&apos;m at GHC as something else</h1>
         <p className="text-sm text-stone-600 mt-1">
           Volunteer, booth staff, press, organizer, faculty… you meet more people than anyone. Get a QR intro card and
           a private log of everyone you meet.

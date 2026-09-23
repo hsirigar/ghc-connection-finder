@@ -37,7 +37,7 @@ export default function AttendeeDetail({ params }: { params: Promise<{ id: strin
   if (state === "unauthed")
     return (
       <div className="mx-auto max-w-md text-center py-12 space-y-3">
-        <h1 className="text-xl font-semibold">Attendee profiles are for attendees</h1>
+        <h1>Attendee profiles are for attendees</h1>
         <p className="text-sm text-stone-600">
           <Link href="/attend" className="underline text-accent-800">
             Sign up
@@ -49,7 +49,7 @@ export default function AttendeeDetail({ params }: { params: Promise<{ id: strin
   if (state === "notfound" || !a)
     return (
       <div className="mx-auto max-w-md text-center py-12 space-y-2">
-        <h1 className="text-xl font-semibold">Not found</h1>
+        <h1>Not found</h1>
         <p className="text-sm text-stone-600">This attendee isn&apos;t visible or was deleted.</p>
       </div>
     );
@@ -61,7 +61,7 @@ export default function AttendeeDetail({ params }: { params: Promise<{ id: strin
       </Link>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">{a.name}</h1>
+          <h1>{a.name}</h1>
           <p className="text-sm text-stone-600 mt-1">{a.roleType?.replace(/_/g, " ") ?? ""}</p>
         </div>
         <div className="flex flex-col items-end gap-2">

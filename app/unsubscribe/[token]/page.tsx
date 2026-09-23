@@ -38,7 +38,7 @@ export default function Unsubscribe({ params }: { params: Promise<{ token: strin
 
   return (
     <div className="mx-auto max-w-md space-y-6">
-      <h1 className="text-2xl font-bold">Follow-up reminders</h1>
+      <h1>Follow-up reminders</h1>
 
       {(state === "idle" || state === "busy" || state === "error") && (
         <>
