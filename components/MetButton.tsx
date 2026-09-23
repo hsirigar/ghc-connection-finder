@@ -68,7 +68,7 @@ export function MetButton({
     <button
       onClick={met}
       disabled={state === "busy"}
-      className="rounded-lg border border-purple-300 bg-white px-3 py-1.5 text-sm font-medium text-purple-800 hover:border-purple-500 disabled:opacity-50"
+      className="rounded-lg border border-accent-300 bg-white px-3 py-1.5 text-sm font-medium text-accent-800 hover:border-accent-500 disabled:opacity-50"
     >
       {state === "busy" ? "Saving…" : "🤝 I met them"}
     </button>

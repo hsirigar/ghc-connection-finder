@@ -59,9 +59,9 @@ const ICONS: Record<string, React.ReactNode> = {
 
 export function CardItemIcon({ kind, title }: { kind: string; title: string }) {
   const icon = ICONS[kind];
-  if (icon) return <span className="text-purple-800">{icon}</span>;
+  if (icon) return <span className="text-accent-800">{icon}</span>;
   return (
-    <span className="flex h-7 w-7 items-center justify-center rounded-md bg-purple-100 text-purple-800 text-sm font-bold">
+    <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent-100 text-accent-800 text-sm font-bold">
       {title.charAt(0).toUpperCase()}
     </span>
   );

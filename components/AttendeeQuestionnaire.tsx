@@ -65,7 +65,7 @@ export type QuestionnaireInitial = {
 function SectionHeader({ n, title, hint }: { n: number; title: string; hint?: string }) {
   return (
     <div className="border-b border-stone-200 pb-1 pt-2">
-      <h2 className="text-base font-semibold text-purple-900">
+      <h2 className="text-base font-semibold text-accent-900">
         {n}. {title}
       </h2>
       {hint && <p className="text-xs text-stone-500">{hint}</p>}

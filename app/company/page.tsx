@@ -60,7 +60,7 @@ export default function CompanyPage() {
                     <span className="shrink-0 text-xs text-green-700 bg-green-50 border border-green-200 rounded-full px-2 py-1">claimed</span>
                   ) : (
                     <button
-                      className="shrink-0 rounded-lg bg-purple-700 px-3 py-1.5 text-sm text-white hover:bg-purple-800"
+                      className="shrink-0 rounded-lg bg-accent-700 px-3 py-1.5 text-sm text-white hover:bg-accent-800"
                       onClick={() => {
                         setClaimTarget(r);
                         setMode("claim");
@@ -74,7 +74,7 @@ export default function CompanyPage() {
             </ul>
           )}
           {searched && (
-            <button className="text-sm text-purple-800 underline" onClick={() => setMode("add")}>
+            <button className="text-sm text-accent-800 underline" onClick={() => setMode("add")}>
               Not listed. Add my company
             </button>
           )}
@@ -278,14 +278,14 @@ function AddCompanyForm({ onBack, onClaim }: { onBack: () => void; onClaim: (d: 
           <ul className="space-y-1 mb-3">
             {duplicates.map((d) => (
               <li key={d.id}>
-                <button type="button" className="underline text-purple-800" onClick={() => onClaim(d)}>
+                <button type="button" className="underline text-accent-800" onClick={() => onClaim(d)}>
                   {d.name}
                 </button>{" "}
                 <span className="text-stone-500 text-xs">{d.website}</span>
               </li>
             ))}
           </ul>
-          <button type="button" disabled={busy} className="rounded bg-purple-700 px-3 py-1.5 text-white text-sm" onClick={() => submit(true)}>
+          <button type="button" disabled={busy} className="rounded bg-accent-700 px-3 py-1.5 text-white text-sm" onClick={() => submit(true)}>
             None of these. Create a new listing
           </button>
         </Notice>

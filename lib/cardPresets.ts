@@ -2,12 +2,39 @@
 // (preset or custom title) or an uploaded document. LinkedIn is not an item:
 // it always comes from the profile and leads the card.
 
+/**
+ * Who sees an item when someone scans the card.
+ *   public  - shown to anyone who scans (the default for links)
+ *   unlock  - listed but locked; released only by a live unlock code
+ *             (the default for documents, so a resume is never on a public URL)
+ *   private - not on the card at all; kept to send to specific people later
+ */
+export type CardVisibility = "public" | "unlock" | "private";
+
 export type CardItem = {
   id: string;
   kind: string; // preset key, "other", or "document"
   title: string;
   url?: string; // http(s)/mailto/tel, absent for documents
   fileId?: string; // present for documents
+  visibility?: CardVisibility;
+};
+
+/**
+ * Visibility of an item, filling in the default for cards saved before the
+ * field existed. Documents default to "unlock" rather than "public": that is
+ * a deliberate one-way change in behaviour for older cards, because the
+ * alternative is leaving resumes on guessable public URLs.
+ */
+export function itemVisibility(item: Pick<CardItem, "kind" | "visibility">): CardVisibility {
+  if (item.visibility) return item.visibility;
+  return item.kind === "document" ? "unlock" : "public";
+}
+
+export const VISIBILITY_LABELS: Record<CardVisibility, string> = {
+  public: "Everyone who scans",
+  unlock: "Only with an unlock code",
+  private: "Nobody (hidden from the card)",
 };
 
 export const CARD_PRESETS: { kind: string; label: string; placeholder: string; scheme?: "mailto" | "tel" }[] = [

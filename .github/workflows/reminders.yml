@@ -1,0 +1,49 @@
+# Follow-up reminder emails.
+#
+# Runs from GitHub Actions rather than the app server for the same reason the
+# catalog sync does: the free Render instance spins down when idle, so an
+# in-process scheduler cannot be relied on to fire.
+#
+# Schedule: November 3rd and 13th, then the 1st of every month. The two
+# November dates are deliberate. GHC 26 is late October, and a follow-up is
+# worth far more in the week after the event, while the conversation is fresh
+# and they still remember the face, than it is a month later. After that the
+# monthly cadence takes over for the long tail.
+#
+# The 1st-of-month rule also fires before the event, which is harmless: the
+# sender skips anyone with nothing to say, and nobody has contacts yet.
+#
+# Required repo secrets: DATABASE_URL, RESEND_API_KEY.
+name: Follow-up reminders
+
+on:
+  schedule:
+    - cron: "0 14 3 11 *" # Nov 3, 14:00 UTC
+    - cron: "0 14 13 11 *" # Nov 13, 14:00 UTC
+    - cron: "0 14 1 * *" # 1st of every month, 14:00 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Print what would be sent without sending"
+        type: boolean
+        default: true
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - name: Send reminders
+        run: npm run reminders ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '-- --dry-run' || '' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          APP_BASE_URL: https://ghcconnect.me

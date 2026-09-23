@@ -14,7 +14,7 @@ export default function EventInfoPage() {
         <p className="text-sm text-stone-600 mt-1">The practical facts, all in one place.</p>
       </div>
 
-      <section className="rounded-xl border border-purple-200 bg-purple-50 p-6 space-y-2">
+      <section className="rounded-xl border border-accent-200 bg-accent-50 p-6 space-y-2">
         <p className="text-lg font-semibold">Anaheim Convention Center</p>
         <p className="text-sm text-stone-700">800 W Katella Ave, Anaheim, California</p>
         <p className="text-sm text-stone-700">
@@ -24,7 +24,7 @@ export default function EventInfoPage() {
           href={MAPS_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-block rounded-lg bg-purple-700 px-4 py-2 text-sm font-medium text-white hover:bg-purple-800"
+          className="inline-block rounded-lg bg-accent-700 px-4 py-2 text-sm font-medium text-white hover:bg-accent-800"
         >
           Open in Google Maps ↗
         </a>
@@ -43,7 +43,7 @@ export default function EventInfoPage() {
           </li>
           <li>
             Book housing early: official hotel blocks and travel guidance are on{" "}
-            <a href="https://ghc.anitab.org" target="_blank" rel="noopener noreferrer" className="text-purple-800 underline">
+            <a href="https://ghc.anitab.org" target="_blank" rel="noopener noreferrer" className="text-accent-800 underline">
               ghc.anitab.org ↗
             </a>{" "}
             and sell out well before October.
@@ -91,11 +91,11 @@ export default function EventInfoPage() {
         <h2 className="text-lg font-semibold text-stone-900">Official resources</h2>
         <p>
           Registration, FAQs, accessibility info, and policies live on{" "}
-          <a href="https://ghc.anitab.org" target="_blank" rel="noopener noreferrer" className="text-purple-800 underline">
+          <a href="https://ghc.anitab.org" target="_blank" rel="noopener noreferrer" className="text-accent-800 underline">
             the official GHC site ↗
           </a>
           . This is an independent community tool;{" "}
-          <Link href="/about" className="text-purple-800 underline">
+          <Link href="/about" className="text-accent-800 underline">
             about us
           </Link>
           .

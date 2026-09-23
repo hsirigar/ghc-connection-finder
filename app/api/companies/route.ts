@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { newAccessToken } from "@/lib/tokens";
 import { isLocalhost, jsonError, zodMessage } from "@/lib/api";
 import { fuzzySearch, LIKELY_DUPLICATE_SCORE } from "@/lib/fuzzy";
 import { checkAndLogSubmission } from "@/lib/ratelimit";
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
 
   const company = await prisma.company.create({
     data: {
+      accessToken: newAccessToken(),
       name: c.name,
       companyLinkedin: c.companyLinkedin,
       companyWebsite: c.companyWebsite,

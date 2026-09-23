@@ -120,7 +120,7 @@ export function VerifyConfirm({ token, purpose, entityType }: { token: string; p
         onClick={confirm}
         disabled={busy}
         className={`rounded-lg px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50 ${
-          isDelete ? "bg-red-600 hover:bg-red-700" : "bg-purple-700 hover:bg-purple-800"
+          isDelete ? "bg-red-600 hover:bg-red-700" : "bg-accent-700 hover:bg-accent-800"
         }`}
       >
         {busy ? "Working…" : isDelete ? "Permanently delete my data" : entityType === "attendee" ? "Verify & continue" : "Verify my listing"}

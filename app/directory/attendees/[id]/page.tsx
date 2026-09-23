@@ -39,7 +39,7 @@ export default function AttendeeDetail({ params }: { params: Promise<{ id: strin
       <div className="mx-auto max-w-md text-center py-12 space-y-3">
         <h1 className="text-xl font-semibold">Attendee profiles are for attendees</h1>
         <p className="text-sm text-stone-600">
-          <Link href="/attend" className="underline text-purple-800">
+          <Link href="/attend" className="underline text-accent-800">
             Sign up
           </Link>{" "}
           and open your match page once to unlock the attendee list.
@@ -56,7 +56,7 @@ export default function AttendeeDetail({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <Link href="/directory/attendees" className="text-sm text-purple-800 underline">
+      <Link href="/directory/attendees" className="text-sm text-accent-800 underline">
         ← All attendees
       </Link>
       <div className="flex items-start justify-between gap-3">
@@ -70,7 +70,7 @@ export default function AttendeeDetail({ params }: { params: Promise<{ id: strin
         </div>
       </div>
       {a.linkedinUrl && (
-        <a href={a.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-purple-800 underline text-sm">
+        <a href={a.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-accent-800 underline text-sm">
           LinkedIn ↗
         </a>
       )}

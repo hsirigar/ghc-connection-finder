@@ -14,7 +14,7 @@ export default function DirectoryLayout({ children }: { children: React.ReactNod
           { href: "/directory/companies", label: "Companies" },
           { href: "/directory/attendees", label: "Attendees" },
         ].map((t) => (
-          <Link key={t.href} href={t.href} className="rounded-t-lg border border-b-0 border-stone-200 bg-white px-4 py-2 text-sm hover:text-purple-800">
+          <Link key={t.href} href={t.href} className="rounded-t-lg border border-b-0 border-stone-200 bg-white px-4 py-2 text-sm hover:text-accent-800">
             {t.label}
           </Link>
         ))}

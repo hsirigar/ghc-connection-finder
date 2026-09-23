@@ -123,7 +123,7 @@ export default function OtherSignupPage() {
           <SubmitButton busy={busy}>Sign me up</SubmitButton>
           <p className="text-xs text-stone-500">
             Actually attending as a participant?{" "}
-            <Link href="/attend" className="text-purple-800 underline">
+            <Link href="/attend" className="text-accent-800 underline">
               Take the full questionnaire
             </Link>{" "}
             for session and company matches.

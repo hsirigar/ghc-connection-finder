@@ -167,7 +167,7 @@ export function CardActions(info: CardInfo) {
         <button
           onClick={saveImage}
           disabled={busy}
-          className="rounded-lg bg-purple-700 px-4 py-2 text-sm font-medium text-white hover:bg-purple-800 disabled:opacity-50"
+          className="rounded-lg bg-accent-700 px-4 py-2 text-sm font-medium text-white hover:bg-accent-800 disabled:opacity-50"
         >
           {busy ? "Preparing…" : "Save card to my gallery"}
         </button>
@@ -181,14 +181,14 @@ export function CardActions(info: CardInfo) {
         ) : hasToken ? (
           <button
             onClick={metThem}
-            className="rounded-lg border border-purple-300 bg-white px-4 py-2 text-sm font-medium text-purple-800 hover:border-purple-500"
+            className="rounded-lg border border-accent-300 bg-white px-4 py-2 text-sm font-medium text-accent-800 hover:border-accent-500"
           >
             I met them — save to My people
           </button>
         ) : (
           <Link
             href="/card"
-            className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-stone-600 hover:border-purple-400"
+            className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-stone-600 hover:border-accent-400"
           >
             Get your own card
           </Link>

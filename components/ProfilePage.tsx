@@ -19,7 +19,7 @@ export function ProfileShell({
 }) {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <Link href={backHref} className="text-sm text-purple-800 underline">
+      <Link href={backHref} className="text-sm text-accent-800 underline">
         ← {backLabel}
       </Link>
       <div className="flex items-start justify-between gap-3">
@@ -48,7 +48,7 @@ export function TagRow({ tags }: { tags: string[] }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {tags.map((t) => (
-        <span key={t} className="rounded-full bg-purple-50 border border-purple-100 text-purple-900 text-xs px-2.5 py-1">
+        <span key={t} className="rounded-full bg-accent-50 border border-accent-100 text-accent-900 text-xs px-2.5 py-1">
           {t}
         </span>
       ))}
@@ -62,7 +62,7 @@ export function ExternalLinks({ links }: { links: { label: string; href: string 
   return (
     <div className="flex gap-4 text-sm">
       {real.map((l) => (
-        <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="text-purple-800 underline">
+        <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="text-accent-800 underline">
           {l.label} ↗
         </a>
       ))}

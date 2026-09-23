@@ -58,11 +58,11 @@ export default function RootLayout({
               Grace Hopper Celebration.
             </p>
             <p>
-              <Link href="/about" className="underline hover:text-purple-800">
+              <Link href="/about" className="underline hover:text-accent-800">
                 About &amp; privacy
               </Link>{" "}
               ·{" "}
-              <Link href="/delete-my-data" className="underline hover:text-purple-800">
+              <Link href="/delete-my-data" className="underline hover:text-accent-800">
                 Delete my data
               </Link>
             </p>

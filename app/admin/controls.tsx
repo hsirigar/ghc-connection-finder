@@ -31,14 +31,14 @@ export function AdminControls({ adminToken }: { adminToken: string }) {
       <button
         onClick={() => run("run_sync")}
         disabled={busy !== null}
-        className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm hover:border-purple-400 disabled:opacity-50"
+        className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm hover:border-accent-400 disabled:opacity-50"
       >
         {busy === "run_sync" ? "Syncing…" : "Sync GHC catalog now"}
       </button>
       <button
         onClick={() => run("recompute_matches")}
         disabled={busy !== null}
-        className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm hover:border-purple-400 disabled:opacity-50"
+        className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm hover:border-accent-400 disabled:opacity-50"
       >
         {busy === "recompute_matches" ? "Recomputing…" : "Recompute all matches"}
       </button>
@@ -94,7 +94,7 @@ export function AdminRowActions({
         </button>
       )}
       {entityType === "speaker" && (
-        <button disabled={busy} className={`${btn} text-purple-700`} onClick={editLinkedin}>
+        <button disabled={busy} className={`${btn} text-accent-700`} onClick={editLinkedin}>
           {linkedinUrl ? "edit LinkedIn" : "set LinkedIn"}
         </button>
       )}

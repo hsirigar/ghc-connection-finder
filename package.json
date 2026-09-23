@@ -9,7 +9,9 @@
     "lint": "eslint",
     "sync": "node --env-file-if-exists=.env --import tsx scripts/sync-cli.ts",
     "typecheck": "tsc --noEmit",
-    "eval": "node --env-file-if-exists=.env --import tsx scripts/eval-matching.ts"
+    "eval": "node --env-file-if-exists=.env --import tsx scripts/eval-matching.ts",
+    "e2e": "bash scripts/e2e.sh",
+    "reminders": "node --env-file-if-exists=.env --import tsx scripts/send-reminders.ts"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.2.0",

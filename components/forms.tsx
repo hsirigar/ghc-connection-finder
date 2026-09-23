@@ -19,7 +19,7 @@ export function Field({ label, required, hint, children }: { label: string; requ
 }
 
 export const inputClass =
-  "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400";
+  "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-400";
 
 export function TextInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={inputClass} />;
@@ -64,10 +64,10 @@ export function CheckboxGroup<T extends string>({ options, value, onChange, labe
             onClick={() => onChange(checked ? value.filter((v) => v !== opt) : [...value, opt])}
             className={`rounded-full border px-3 py-1 text-sm transition ${
               checked
-                ? "border-purple-600 bg-purple-600 text-white"
+                ? "border-accent-600 bg-accent-600 text-white"
                 : capped
                   ? "border-stone-200 bg-stone-50 text-stone-300"
-                  : "border-stone-300 bg-white text-stone-700 hover:border-purple-400"
+                  : "border-stone-300 bg-white text-stone-700 hover:border-accent-400"
             }`}
           >
             {labels?.[opt] ?? opt.replace(/_/g, " ")}
@@ -82,16 +82,16 @@ export function CheckboxGroup<T extends string>({ options, value, onChange, labe
 export function AxisSlider({ left, right, value, onChange }: { left: string; right: string; value: number | undefined; onChange: (v: number) => void }) {
   return (
     <div className="flex items-center gap-3">
-      <span className={`w-24 text-right text-xs ${value !== undefined && value < 50 ? "font-semibold text-purple-800" : "text-stone-500"}`}>{left}</span>
+      <span className={`w-24 text-right text-xs ${value !== undefined && value < 50 ? "font-semibold text-accent-800" : "text-stone-500"}`}>{left}</span>
       <input
         type="range"
         min={0}
         max={100}
         value={value ?? 50}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="flex-1 accent-purple-700"
+        className="flex-1 accent-accent-700"
       />
-      <span className={`w-24 text-xs ${value !== undefined && value > 50 ? "font-semibold text-purple-800" : "text-stone-500"}`}>{right}</span>
+      <span className={`w-24 text-xs ${value !== undefined && value > 50 ? "font-semibold text-accent-800" : "text-stone-500"}`}>{right}</span>
     </div>
   );
 }
@@ -105,7 +105,7 @@ export function RadioGroup<T extends string>({ options, value, onChange, labels 
           key={opt}
           onClick={() => onChange(opt)}
           className={`rounded-full border px-3 py-1 text-sm transition ${
-            value === opt ? "border-purple-600 bg-purple-600 text-white" : "border-stone-300 bg-white text-stone-700 hover:border-purple-400"
+            value === opt ? "border-accent-600 bg-accent-600 text-white" : "border-stone-300 bg-white text-stone-700 hover:border-accent-400"
           }`}
         >
           {labels?.[opt] ?? opt.replace(/_/g, " ")}
@@ -129,7 +129,7 @@ export function SubmitButton({ busy, children }: { busy: boolean; children: Reac
     <button
       type="submit"
       disabled={busy}
-      className="rounded-lg bg-purple-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-purple-800 disabled:opacity-50"
+      className="rounded-lg bg-accent-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-800 disabled:opacity-50"
     >
       {busy ? "Submitting…" : children}
     </button>

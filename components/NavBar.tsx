@@ -22,11 +22,11 @@ export function NavBar() {
     router.push("/");
   }
 
-  const linkCls = "text-sm text-stone-700 hover:text-purple-800";
+  const linkCls = "text-sm text-stone-700 hover:text-accent-800";
 
   return (
     <nav className="mx-auto max-w-5xl px-4 py-3 flex flex-wrap items-center gap-x-5 gap-y-2">
-      <Link href="/" className="font-semibold text-lg text-purple-800">
+      <Link href="/" className="font-semibold text-lg text-accent-800">
         GHC Connection Finder
       </Link>
       <Link href="/directory/speakers" className={linkCls}>
@@ -53,7 +53,7 @@ export function NavBar() {
           <Link href={`/me/${token}/card`} className={linkCls}>
             My QR card
           </Link>
-          <button onClick={signOut} className="text-sm text-stone-500 underline hover:text-purple-800 ml-auto">
+          <button onClick={signOut} className="text-sm text-stone-500 underline hover:text-accent-800 ml-auto">
             Sign out
           </button>
         </>

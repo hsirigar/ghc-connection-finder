@@ -2,13 +2,19 @@ import type { Attendee } from "@prisma/client";
 import { fromJson } from "./serialize";
 
 // AI helpers for the relationship-memory layer (see MEMORY-LAYER-SPEC.md).
-// All calls go to Groq (llama-3.3-70b) with the existing GROQ_API_KEY.
+// All calls go to Groq with the existing GROQ_API_KEY.
 // Everything degrades gracefully to null/empty when the key is absent, so the
 // layer still works (just without the AI polish) — same posture as the rest
 // of the app.
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const MODEL = () => process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+// Groq retires models on their own schedule, and when they do, every call
+// starts returning 404 model_not_found while the key stays perfectly valid.
+// That is exactly how this broke in September 2026: llama-3.3-70b-versatile
+// was decommissioned and every AI feature in the app went quiet at once.
+// Overridable with GROQ_MODEL so the next retirement is an env var, not a
+// deploy.
+const MODEL = () => process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
 // We ask for JSON in the prompt and extract it ourselves rather than using
 // Groq's strict `response_format: json_object`, which returns HTTP 400
@@ -70,10 +76,16 @@ async function groqText(system: string, user: string, temperature = 0.4): Promis
         temperature,
       }),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      // Logged, because a silent null here is indistinguishable from "the AI
+      // had nothing to say" and that is how a dead model went unnoticed.
+      console.error("[relationshipAI] groqText HTTP", res.status, MODEL());
+      return null;
+    }
     const data = await res.json();
     return (data.choices?.[0]?.message?.content ?? "").trim() || null;
-  } catch {
+  } catch (e) {
+    console.error("[relationshipAI] groqText error:", e instanceof Error ? e.message : e);
     return null;
   }
 }
@@ -203,13 +215,45 @@ export async function chatAboutContact(
   }
 }
 
-/** Talking points before meeting someone, from a bio the user pastes (never scraped). */
-export async function prepFromBio(owner: Attendee, contactName: string, bio: string): Promise<string | null> {
+export type PrepHistoryItem = { kind: string; text: string; at: Date };
+
+/**
+ * Talking points before meeting (or re-meeting) someone.
+ *
+ * Two sources, and the second one is what makes this useful the second time
+ * around: the background text the owner supplied (pasted, or extracted from a
+ * LinkedIn PDF they exported, never scraped), plus what has actually already
+ * been said between them. Suggesting an opener they already used last month,
+ * or ignoring a commitment one of them made, is worse than suggesting
+ * nothing. Dates are spelled out so the model can reason about recency and
+ * about promises that have come due.
+ */
+export async function prepForContact(
+  owner: Attendee,
+  contactName: string,
+  bio: string,
+  history: PrepHistoryItem[]
+): Promise<string | null> {
   const system =
-    "The app owner wants to prepare to meet this person at a conference. Given a bio the owner pasted and the owner's own goals, " +
-    "suggest 3-4 specific talking points and smart questions that connect the owner's goals to this person's background. " +
-    "Be concrete; use only the bio. Format as short bullet lines.";
-  const user = `Owner goals: ${ownerGoals(owner) || "(not provided)"}\nPerson: ${contactName}\nBio the owner pasted:\n${bio}`;
+    "The app owner wants to prepare to meet this person at a conference. You get the owner's goals, background on the person, " +
+    "and the history of their previous conversations. Suggest 3-4 specific talking points and smart questions that connect the " +
+    "owner's goals to this person's background. " +
+    "If there is previous-conversation history, build on it: follow up on what they already discussed, reference commitments either " +
+    "side made, and never suggest an opener that repeats something already covered. Note explicitly when something was promised and " +
+    "looks overdue. Use only the information given; invent nothing. Format as short bullet lines.";
+
+  const historyBlock =
+    history.length > 0
+      ? history.map((h) => `- ${datedLabel(h.at)} [${h.kind}] ${h.text}`).join("\n")
+      : "(no previous conversations recorded)";
+
+  const user = [
+    `Owner goals: ${ownerGoals(owner) || "(not provided)"}`,
+    `Person: ${contactName}`,
+    `Background on them (pasted by the owner or from a LinkedIn PDF they exported):\n${bio || "(none provided)"}`,
+    `Previous conversations, oldest first:\n${historyBlock}`,
+  ].join("\n\n");
+
   return groqText(system, user, 0.5);
 }
 

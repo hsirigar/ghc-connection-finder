@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { jsonError, zodMessage } from "@/lib/api";
-import { normalizeItemUrl, MAX_CARD_ITEMS } from "@/lib/cardPresets";
+import { itemVisibility, normalizeItemUrl, MAX_CARD_ITEMS } from "@/lib/cardPresets";
 import { track } from "@/lib/track";
 
 // The attendee's own QR intro card (token-authed).
@@ -31,6 +31,7 @@ const itemSchema = z.object({
   title: z.string().trim().min(1).max(40),
   url: z.string().max(500).optional(),
   fileId: z.string().max(40).optional(),
+  visibility: z.enum(["public", "unlock", "private"]).optional(),
 });
 
 export async function PUT(req: Request) {
@@ -51,13 +52,16 @@ export async function PUT(req: Request) {
   const myFiles = new Set((await prisma.storedFile.findMany({ where: { attendeeId: me.id }, select: { id: true } })).map((f) => f.id));
   const clean = [];
   for (const item of parsed.data.items) {
+    // Visibility is stored explicitly on every item; itemVisibility() supplies
+    // the default (documents "unlock", links "public") for anything older.
+    const visibility = item.visibility ?? itemVisibility(item);
     if (item.kind === "document") {
       if (!item.fileId || !myFiles.has(item.fileId)) return jsonError(400, `Document "${item.title}" has no valid file`);
-      clean.push({ id: item.id, kind: "document", title: item.title, fileId: item.fileId });
+      clean.push({ id: item.id, kind: "document", title: item.title, fileId: item.fileId, visibility });
     } else {
       const url = normalizeItemUrl(item.kind, item.url ?? "");
       if (!url) return jsonError(400, `"${item.title}" needs a valid link`);
-      clean.push({ id: item.id, kind: item.kind, title: item.title, url });
+      clean.push({ id: item.id, kind: item.kind, title: item.title, url, visibility });
     }
   }
 

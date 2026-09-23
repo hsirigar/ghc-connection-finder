@@ -61,7 +61,7 @@ const SECTIONS: { types: PlanItem["entityType"][]; title: string; icon: string; 
     types: ["session"],
     title: "Sessions I want to attend",
     icon: "🗓",
-    accent: "border-purple-200",
+    accent: "border-accent-200",
     doneLabel: "attended",
     blurb: "Export these to your calendar so you never double-book.",
   },
@@ -143,11 +143,11 @@ export default function PlanPage({ params }: { params: Promise<{ token: string }
   return (
     <div className="space-y-8">
       <TokenSaver token={token} />
-      <div className="rounded-xl bg-purple-50 border border-purple-100 p-6 space-y-2">
+      <div className="rounded-xl bg-accent-50 border border-accent-100 p-6 space-y-2">
         <h1 className="text-2xl font-bold">My GHC plan</h1>
         <p className="text-sm text-stone-600">
           Private to you. Add items from your{" "}
-          <Link href={`/matches/${token}`} className="underline text-purple-800">
+          <Link href={`/matches/${token}`} className="underline text-accent-800">
             match page
           </Link>{" "}
           or anywhere in the directory. {items.length > 0 && `${doneCount}/${items.length} done.`}
@@ -156,7 +156,7 @@ export default function PlanPage({ params }: { params: Promise<{ token: string }
           {sessionCount > 0 && (
             <a
               href={`/api/plan/ics?token=${encodeURIComponent(token)}`}
-              className="rounded-lg bg-purple-700 px-4 py-2 text-sm font-medium text-white hover:bg-purple-800"
+              className="rounded-lg bg-accent-700 px-4 py-2 text-sm font-medium text-white hover:bg-accent-800"
             >
               Export sessions to calendar (.ics)
             </a>
@@ -167,10 +167,10 @@ export default function PlanPage({ params }: { params: Promise<{ token: string }
               event); they join the calendar export automatically.
             </span>
           )}
-          <Link href={`/me/${token}/card`} className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-purple-800 hover:border-purple-400">
+          <Link href={`/me/${token}/card`} className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-accent-800 hover:border-accent-400">
             My QR intro card
           </Link>
-          <Link href={`/matches/${token}`} className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-purple-800 hover:border-purple-400">
+          <Link href={`/matches/${token}`} className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-accent-800 hover:border-accent-400">
             Back to matches
           </Link>
         </div>
@@ -237,7 +237,7 @@ export default function PlanPage({ params }: { params: Promise<{ token: string }
             {isCustom && (
               <form onSubmit={addCustom} className="flex gap-2">
                 <TextInput placeholder="Add a to-do, e.g. print 10 resumes" value={customTitle} onChange={(e) => setCustomTitle(e.target.value)} maxLength={200} />
-                <button className="shrink-0 rounded-lg bg-purple-700 px-4 py-2 text-sm text-white hover:bg-purple-800">Add</button>
+                <button className="shrink-0 rounded-lg bg-accent-700 px-4 py-2 text-sm text-white hover:bg-accent-800">Add</button>
               </form>
             )}
           </section>
@@ -282,7 +282,7 @@ function PlanCard({
         <div className="min-w-0">
           <p className={`font-medium ${done ? "line-through text-stone-400" : ""}`}>
             {detailHref ? (
-              <Link href={detailHref} className="text-purple-900 hover:underline">
+              <Link href={detailHref} className="text-accent-900 hover:underline">
                 {item.title}
               </Link>
             ) : (

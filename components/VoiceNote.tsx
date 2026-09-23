@@ -70,13 +70,19 @@ export function VoiceNote({ token, onTranscript }: { token: string; onTranscript
           type="button"
           onClick={start}
           disabled={state === "transcribing"}
-          className="rounded-lg border border-purple-300 bg-white px-4 py-2 text-sm font-medium text-purple-800 hover:border-purple-500 disabled:opacity-50"
+          className="rounded-lg border border-accent-300 bg-white px-4 py-2 text-sm font-medium text-accent-800 hover:border-accent-500 disabled:opacity-50"
         >
           {state === "transcribing" ? "Transcribing…" : "🎙 Dictate a note"}
         </button>
       )}
       <p className="text-xs text-stone-500">
-        Dictate <em>after</em> your conversation — describe what happened; don&apos;t record the other person.
+        Dictate <em>after</em> your conversation, describe what happened; don&apos;t record the other person.
+      </p>
+      <p className="text-xs text-stone-500">
+        Audio is sent to a third-party AI service to be transcribed, then discarded.{" "}
+        <a href="/about" className="underline hover:text-accent-800">
+          How AI is used
+        </a>
       </p>
       {error && <p className="text-xs text-red-600">{error}</p>}
     </div>

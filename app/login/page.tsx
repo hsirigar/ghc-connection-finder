@@ -107,7 +107,7 @@ export default function LoginPage() {
           <SubmitButton busy={busy}>{mode === "login" ? "Log in" : "Email my access link"}</SubmitButton>
           <button
             type="button"
-            className="text-sm text-purple-800 underline"
+            className="text-sm text-accent-800 underline"
             onClick={() => {
               setMode(mode === "login" ? "recover" : "login");
               setMsg(null);
@@ -120,7 +120,7 @@ export default function LoginPage() {
 
       <p className="text-sm text-stone-600">
         New here?{" "}
-        <Link href="/attend" className="text-purple-800 underline">
+        <Link href="/attend" className="text-accent-800 underline">
           Take the questionnaire
         </Link>{" "}
         to get your matches.

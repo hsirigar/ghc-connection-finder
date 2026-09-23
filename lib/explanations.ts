@@ -157,7 +157,7 @@ export function companyPrep(a: Attendee, c: Company): { why: string; prepBlurb: 
 // the biggest free-tier model - because 2-sentence "why this fits" quality
 // tracks model reasoning ability, and at this volume it's $0 either way.
 
-const GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+const GROQ_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
 export async function polishWithLlm(
   items: { id: string; context: string; draft: string }[]

@@ -13,26 +13,26 @@ datasource db {
 }
 
 model Attendee {
-  id             String   @id @default(cuid())
-  name           String
+  id               String  @id @default(cuid())
+  name             String
   // Private: never returned by any API response for another user's profile (spec §5).
-  realEmail      String   @map("real_email")
-  linkedinUrl    String   @map("linkedin_url")
-  contactVisible Boolean  @default(false) @map("contact_visible")
+  realEmail        String  @map("real_email")
+  linkedinUrl      String  @map("linkedin_url")
+  contactVisible   Boolean @default(false) @map("contact_visible")
   // Career stage, used by matching (student branch). Nullable: card-first
   // signups don't provide it until they complete their profile.
-  roleType       String?  @map("role_type") // student | early_career | experienced | career_switcher
+  roleType         String? @map("role_type") // student | early_career | experienced | career_switcher
   // What they are at the event: "attendee" | "speaker" | free text (for
   // "other"). Mandatory on new signups; shown on the QR card only for speakers.
-  eventRole      String?  @map("event_role")
-  careerStage    String?  @map("career_stage")
+  eventRole        String? @map("event_role")
+  careerStage      String? @map("career_stage")
   // SQLite has no array type; tag arrays are stored as JSON strings and
   // (de)serialized in lib/serialize.ts.
-  topicsOfInterest String @default("[]") @map("topics_of_interest")
+  topicsOfInterest String  @default("[]") @map("topics_of_interest")
   // Stores the "looking for at GHC" selections (richer successor of the
   // original goals list; same column so overlap logic keeps working).
-  goals            String @default("[]")
-  freeTextGoal     String @default("") @map("free_text_goal")
+  goals            String  @default("[]")
+  freeTextGoal     String  @default("") @map("free_text_goal")
 
   // --- Rich questionnaire (July 2026 redesign; see lib/questionnaire.ts) ---
   currentStatus       String? @map("current_status") // chip or "Other: <text>"
@@ -50,32 +50,38 @@ model Attendee {
   availability        String? // coffee-chat time preference
   personality         String? // JSON {tp,ri,ss,ie} 0-100 sliders, optional
   // Student/career-switcher branch fields (spec §3), null for others.
-  rolesSeeking      String? @map("roles_seeking") // JSON array
-  skillsToHighlight String? @map("skills_to_highlight") // JSON array
-  targetSeniority   String? @map("target_seniority")
-  freeTextExtra     String? @map("free_text_extra")
+  rolesSeeking        String? @map("roles_seeking") // JSON array
+  skillsToHighlight   String? @map("skills_to_highlight") // JSON array
+  targetSeniority     String? @map("target_seniority")
+  freeTextExtra       String? @map("free_text_extra")
 
   emailVerified Boolean  @default(false) @map("email_verified")
   // Secret token: proves ownership of this profile (matches page, deletion).
   // Reachable two ways: the emailed link, or logging in with email+password
   // (set after verification), which reveals the same token.
-  accessToken   String   @unique @default(cuid()) @map("access_token")
+  accessToken   String   @unique @map("access_token")
   // scrypt hash ("scrypt$salt$hash"), null until the user sets a password.
   passwordHash  String?  @map("password_hash")
-  embedding     Bytes?   // Float32Array of the profile embedding
+  embedding     Bytes? // Float32Array of the profile embedding
   flagged       Boolean  @default(false)
   createdAt     DateTime @default(now()) @map("created_at")
 
   // QR intro card: short public slug (kept separate from id so the card URL
   // stays shareable even if directory visibility is off), profile photo, and
   // the user-curated list of links/documents as JSON.
-  cardSlug    String  @unique @default(cuid()) @map("card_slug")
+  cardSlug    String  @unique @map("card_slug")
   photoFileId String? @map("photo_file_id")
   cardItems   String  @default("[]") @map("card_items")
+
+  // Follow-up reminder emails. This is the only mail the app sends that the
+  // user did not just ask for by an action, so it is the only one that needs
+  // an opt-out (CAN-SPAM, and plain decency).
+  remindersOptOut Boolean @default(false) @map("reminders_opt_out")
 
   matchResults MatchResult[]
   planItems    PlanItem[]
   files        StoredFile[]
+  fileGrants   FileGrant[]
   contacts     Contact[]
   followUps    FollowUp[]
 }
@@ -85,27 +91,27 @@ model Attendee {
 // directory, match, or public response. May optionally link to an entity in
 // the event graph when the person is in our catalog.
 model Contact {
-  id          String   @id @default(cuid())
-  attendeeId  String   @map("attendee_id")
-  name        String
-  company     String?
-  roleLabel   String?  @map("role_label") // student | recruiter | engineer | founder | manager | researcher | other (powers per-event counts)
-  linkedinUrl String?  @map("linkedin_url")
-  otherLinks  String   @default("[]") @map("other_links") // JSON array of {label,url}
-  eventName   String   @default("GHC 26") @map("event_name")
-  bio         String?  // pasted-by-user text for prep; never scraped
+  id               String   @id @default(cuid())
+  attendeeId       String   @map("attendee_id")
+  name             String
+  company          String?
+  roleLabel        String?  @map("role_label") // student | recruiter | engineer | founder | manager | researcher | other (powers per-event counts)
+  linkedinUrl      String?  @map("linkedin_url")
+  otherLinks       String   @default("[]") @map("other_links") // JSON array of {label,url}
+  eventName        String   @default("GHC 26") @map("event_name")
+  bio              String? // pasted-by-user text for prep; never scraped
   // Optional links into the event graph (auto-set when added from a match/card).
-  linkedAttendeeId String? @map("linked_attendee_id")
-  linkedSpeakerId  String? @map("linked_speaker_id")
-  linkedCompanyId  String? @map("linked_company_id")
+  linkedAttendeeId String?  @map("linked_attendee_id")
+  linkedSpeakerId  String?  @map("linked_speaker_id")
+  linkedCompanyId  String?  @map("linked_company_id")
   // Cached on-demand recall summary; invalidated (nulled) when an interaction is added.
-  recallSummary String? @map("recall_summary")
+  recallSummary    String?  @map("recall_summary")
   // Cached organized full report (bio + all notes, AI-assembled); invalidated
   // the same way as recallSummary.
-  report        String?
-  embedding   Bytes?   // over name+role+notes, for the goal-match priority sort
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  report           String?
+  embedding        Bytes? // over name+role+notes, for the goal-match priority sort
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
 
   attendee     Attendee      @relation(fields: [attendeeId], references: [id], onDelete: Cascade)
   interactions Interaction[]
@@ -121,7 +127,7 @@ model Interaction {
   kind       String   @default("note") // met | coffee | referral | intro | message | note | other
   eventName  String   @default("GHC 26") @map("event_name")
   rawText    String   @map("raw_text") // typed note or dictation transcript
-  structured String?  // JSON from the LLM: { summary, topics[], commitments[], suggestedFollowUp{when,channel,draftMessage} }
+  structured String? // JSON from the LLM: { summary, topics[], commitments[], suggestedFollowUp{when,channel,draftMessage} }
   createdAt  DateTime @default(now()) @map("created_at")
 
   contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
@@ -156,37 +162,67 @@ model StoredFile {
   attendeeId String   @map("attendee_id")
   name       String
   mimeType   String   @map("mime_type")
+  // "photo" files ride on the public QR card and are served publicly.
+  // "document" files (resumes, transcripts) are never public: reading one
+  // needs the owner's access token or a live unlock grant. See lib/fileAccess.
+  purpose    String   @default("document")
   bytes      Bytes
   createdAt  DateTime @default(now()) @map("created_at")
 
   attendee Attendee @relation(fields: [attendeeId], references: [id], onDelete: Cascade)
 }
 
+// A time-boxed, use-capped release of the card items the owner marked
+// "unlock" (typically a resume). The owner creates one at the moment of a
+// conversation; the other person redeems it by scanning the extras QR or
+// typing the six-character code into the public card. Nothing about the card
+// itself changes, so a code that leaks later opens nothing.
+model FileGrant {
+  id         String    @id @default(cuid())
+  attendeeId String    @map("attendee_id")
+  code       String    @map("code")
+  label      String? // optional note: who it was for ("Google recruiter")
+  // Set when the grant was created for a specific captured contact, so the
+  // owner can see "sent to Priya" rather than a bare code.
+  contactId  String?   @map("contact_id")
+  expiresAt  DateTime  @map("expires_at")
+  maxUses    Int       @default(3) @map("max_uses")
+  uses       Int       @default(0)
+  lastUsedAt DateTime? @map("last_used_at")
+  revokedAt  DateTime? @map("revoked_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  attendee Attendee @relation(fields: [attendeeId], references: [id], onDelete: Cascade)
+
+  @@unique([attendeeId, code])
+  @@index([expiresAt])
+}
+
 model Speaker {
-  id            String   @id @default(cuid())
+  id              String   @id @default(cuid())
   // Stable ID from the scraped source (RainFocus speakerId) so weekly syncs
   // update rather than duplicate (spec §8).
-  externalId    String?  @unique @map("external_id")
-  name          String
-  title         String?
-  company       String?
-  linkedinUrl   String   @map("linkedin_url")
-  realEmail     String   @map("real_email")
-  emailVerified Boolean  @default(false) @map("email_verified")
+  externalId      String?  @unique @map("external_id")
+  name            String
+  title           String?
+  company         String?
+  linkedinUrl     String   @map("linkedin_url")
+  realEmail       String   @map("real_email")
+  emailVerified   Boolean  @default(false) @map("email_verified")
   // Identity approval, separate from email verification: email proves inbox
   // ownership, approval says "the moderator checked this person is who they
   // claim" (LinkedIn spot-check). Every self-added listing and every claim
   // waits for manual approval. Scraped/manual entries don't use it (their
   // content came from the official catalog).
-  approved      Boolean  @default(false)
+  approved        Boolean  @default(false)
   // A claim's LinkedIn edit is held here until the moderator approves it,
   // so unreviewed claims can never change what the public sees.
-  pendingLinkedin String? @map("pending_linkedin")
-  source        String   @default("self_added") // manual_entry | self_added | scraped
-  accessToken   String   @unique @default(cuid()) @map("access_token")
-  embedding     Bytes?   // aggregate of all sessions + profile (speaker-level matching, spec §12)
-  flagged       Boolean  @default(false)
-  createdAt     DateTime @default(now()) @map("created_at")
+  pendingLinkedin String?  @map("pending_linkedin")
+  source          String   @default("self_added") // manual_entry | self_added | scraped
+  accessToken     String   @unique @map("access_token")
+  embedding       Bytes? // aggregate of all sessions + profile (speaker-level matching, spec §12)
+  flagged         Boolean  @default(false)
+  createdAt       DateTime @default(now()) @map("created_at")
 
   sessions Session[]
 }
@@ -199,7 +235,7 @@ model PlanItem {
   attendeeId    String   @map("attendee_id")
   entityType    String   @map("entity_type") // session | speaker | company | attendee | custom
   entityId      String?  @map("entity_id")
-  title         String   // denormalized snapshot so custom items and deleted entities still render
+  title         String // denormalized snapshot so custom items and deleted entities still render
   subtitle      String   @default("")
   status        String   @default("planned") // planned | done
   talkingPoints String   @default("") @map("talking_points")
@@ -260,7 +296,7 @@ model Company {
   realEmail       String   @map("real_email")
   emailVerified   Boolean  @default(false) @map("email_verified")
   source          String   @default("self_added") // manual_entry | self_added
-  accessToken     String   @unique @default(cuid()) @map("access_token")
+  accessToken     String   @unique @map("access_token")
   embedding       Bytes?
   flagged         Boolean  @default(false)
   createdAt       DateTime @default(now()) @map("created_at")
@@ -270,12 +306,12 @@ model Company {
 // match-row table would buy nothing at this scale and complicate rewrites —
 // matches are always replaced wholesale when the engine re-runs.
 model MatchResult {
-  attendeeId     String   @id @map("attendee_id")
-  topSessions    String   @default("[]") @map("top_sessions")
-  topSpeakers    String   @default("[]") @map("top_speakers")
-  topPeople      String   @default("[]") @map("top_people")
-  topCompanies   String   @default("[]") @map("top_companies")
-  computedAt     DateTime @default(now()) @map("computed_at")
+  attendeeId   String   @id @map("attendee_id")
+  topSessions  String   @default("[]") @map("top_sessions")
+  topSpeakers  String   @default("[]") @map("top_speakers")
+  topPeople    String   @default("[]") @map("top_people")
+  topCompanies String   @default("[]") @map("top_companies")
+  computedAt   DateTime @default(now()) @map("computed_at")
 
   attendee Attendee @relation(fields: [attendeeId], references: [id], onDelete: Cascade)
 }
@@ -284,16 +320,16 @@ model MatchResult {
 // also readable from the admin page so the flow is testable without an email
 // provider account.
 model VerificationToken {
-  token      String   @id @default(cuid())
-  entityType String   @map("entity_type") // attendee | speaker | company
-  entityId   String   @map("entity_id")
-  purpose    String   @default("verify_email") // verify_email | delete_data
+  token      String    @id
+  entityType String    @map("entity_type") // attendee | speaker | company
+  entityId   String    @map("entity_id")
+  purpose    String    @default("verify_email") // verify_email | delete_data
   email      String
   // JSON of field updates to apply only once the link is confirmed (e.g. a
   // claim's contact email/LinkedIn). Nothing user-supplied touches a listing
   // before its email is verified — prevents defacing scraped listings.
   payload    String?
-  createdAt  DateTime @default(now()) @map("created_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
   usedAt     DateTime? @map("used_at")
 }
 
@@ -310,7 +346,7 @@ model SubmissionLog {
   id        String   @id @default(cuid())
   ipHash    String   @map("ip_hash")
   emailHash String   @map("email_hash")
-  kind      String   // attendee | speaker | company
+  kind      String // attendee | speaker | company
   createdAt DateTime @default(now()) @map("created_at")
 
   @@index([ipHash, createdAt])

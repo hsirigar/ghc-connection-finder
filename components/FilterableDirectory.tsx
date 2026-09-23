@@ -51,7 +51,7 @@ export function FilterableDirectory({ cards, searchPlaceholder }: { cards: Direc
               key={t}
               onClick={() => setActiveTag(activeTag === t ? null : t)}
               className={`rounded-full border px-3 py-1 text-xs transition ${
-                activeTag === t ? "border-purple-600 bg-purple-600 text-white" : "border-stone-300 bg-white text-stone-600 hover:border-purple-400"
+                activeTag === t ? "border-accent-600 bg-accent-600 text-white" : "border-stone-300 bg-white text-stone-600 hover:border-accent-400"
               }`}
             >
               {t}
@@ -67,11 +67,11 @@ export function FilterableDirectory({ cards, searchPlaceholder }: { cards: Direc
           <Link
             key={c.id}
             href={c.href}
-            className="block rounded-xl border border-stone-200 bg-white p-4 shadow-sm hover:border-purple-400 hover:shadow transition"
+            className="block rounded-xl border border-stone-200 bg-white p-4 shadow-sm hover:border-accent-400 hover:shadow transition"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-medium text-purple-900">{c.title}</p>
+                <p className="font-medium text-accent-900">{c.title}</p>
                 {c.subtitle && <p className="text-xs text-stone-500">{c.subtitle}</p>}
               </div>
               {c.badge && <span className="shrink-0 rounded-full bg-stone-100 text-stone-600 text-xs px-2 py-0.5">{c.badge}</span>}
@@ -93,7 +93,7 @@ export function FilterableDirectory({ cards, searchPlaceholder }: { cards: Direc
                     key={l.href}
                     role="link"
                     tabIndex={0}
-                    className="text-purple-800 underline cursor-pointer"
+                    className="text-accent-800 underline cursor-pointer"
                     onClick={(e) => {
                       // External links inside a card that is itself a Link.
                       e.preventDefault();

@@ -10,7 +10,8 @@ import QRCode from "qrcode";
 import { use, useEffect, useState } from "react";
 import { Field, Notice, SubmitButton, TextInput } from "@/components/forms";
 import { CardItemIcon } from "@/components/CardIcons";
-import { CARD_PRESETS, type CardItem } from "@/lib/cardPresets";
+import { CARD_PRESETS, itemVisibility, VISIBILITY_LABELS, type CardItem, type CardVisibility } from "@/lib/cardPresets";
+import { ShareExtras } from "@/components/ShareExtras";
 import { TokenSaver } from "@/components/planner";
 
 type AddMode = null | "choose" | "preset" | "other" | "document";
@@ -74,6 +75,10 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
     }
   }
 
+  async function setVisibility(id: string, visibility: CardVisibility) {
+    await save(items.map((it) => (it.id === id ? { ...it, visibility } : it)));
+  }
+
   function resetAdd() {
     setAddMode(null);
     setPresetKind(null);
@@ -98,7 +103,9 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
         setMsg({ ok: false, text: d.error });
         return;
       }
-      await save([...items, { id, kind: "document", title: newTitle.trim(), fileId: d.fileId }]);
+      // Documents land locked by default: a resume should never be on a
+      // public URL because someone forgot to change a setting.
+      await save([...items, { id, kind: "document", title: newTitle.trim(), fileId: d.fileId, visibility: "unlock" }]);
     } else if (addMode === "preset" && presetKind) {
       const preset = CARD_PRESETS.find((p) => p.kind === presetKind)!;
       await save([...items, { id, kind: preset.kind, title: preset.label, url: newUrl }]);
@@ -134,7 +141,7 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
     <div className="mx-auto max-w-2xl space-y-8">
       <TokenSaver token={token} />
       <div>
-        <Link href={`/matches/${token}`} className="text-sm text-purple-800 underline">
+        <Link href={`/matches/${token}`} className="text-sm text-accent-800 underline">
           ← Back to my matches
         </Link>
         <h1 className="text-2xl font-bold mt-2">My QR intro card</h1>
@@ -142,9 +149,9 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
           Show this code to anyone you meet at GHC; scanning opens your card with exactly the links you choose to
           share. Save it to your phone or print it on a badge insert.
         </p>
-        <p className="text-sm text-stone-600 mt-2 rounded-lg bg-purple-50 border border-purple-100 px-3 py-2">
+        <p className="text-sm text-stone-600 mt-2 rounded-lg bg-accent-50 border border-accent-100 px-3 py-2">
           Want personalized speaker, session, company, and people matches too?{" "}
-          <Link href={`/me/${token}`} className="text-purple-800 underline font-medium">
+          <Link href={`/me/${token}`} className="text-accent-800 underline font-medium">
             Add your interests
           </Link>{" "}
           , it takes about two minutes.
@@ -159,11 +166,11 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
           )}
           <div className="flex justify-center gap-3 text-sm">
             {qr && (
-              <a href={qr} download="ghc-qr-card.png" className="rounded-lg bg-purple-700 px-4 py-2 text-white hover:bg-purple-800">
+              <a href={qr} download="ghc-qr-card.png" className="rounded-lg bg-accent-700 px-4 py-2 text-white hover:bg-accent-800">
                 Download QR
               </a>
             )}
-            <a href={`/c/${slug}`} target="_blank" className="rounded-lg border border-stone-300 px-4 py-2 text-purple-800 hover:border-purple-400">
+            <a href={`/c/${slug}`} target="_blank" className="rounded-lg border border-stone-300 px-4 py-2 text-accent-800 hover:border-accent-400">
               Preview card
             </a>
           </div>
@@ -173,9 +180,9 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
           <p className="text-sm font-medium">Photo on your card</p>
           {photoFileId ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={`/api/files/${photoFileId}`} alt={name} className="h-24 w-24 rounded-full object-cover border-2 border-purple-200" />
+            <img src={`/api/files/${photoFileId}`} alt={name} className="h-24 w-24 rounded-full object-cover border-2 border-accent-200" />
           ) : (
-            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-purple-100 text-3xl font-bold text-purple-700">
+            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-accent-100 text-3xl font-bold text-accent-700">
               {name.charAt(0)}
             </div>
           )}
@@ -202,46 +209,72 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
             </div>
             <span className="text-xs text-stone-400">always on (from your profile)</span>
           </div>
-          {items.map((it) => (
-            <div key={it.id} className="flex items-center gap-3 rounded-lg border border-stone-200 bg-white px-4 py-3">
-              <CardItemIcon kind={it.kind} title={it.title} />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">{it.title}</p>
-                <p className="text-xs text-stone-500 truncate">{it.kind === "document" ? "uploaded document" : it.url}</p>
+          {items.map((it) => {
+            const vis = itemVisibility(it);
+            return (
+              <div key={it.id} className="rounded-lg border border-stone-200 bg-white px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <CardItemIcon kind={it.kind} title={it.title} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium">{it.title}</p>
+                    <p className="text-xs text-stone-500 truncate">{it.kind === "document" ? "uploaded document" : it.url}</p>
+                  </div>
+                  <button
+                    disabled={busy}
+                    onClick={() => save(items.filter((x) => x.id !== it.id))}
+                    className="text-xs text-red-600 underline disabled:opacity-50"
+                  >
+                    remove
+                  </button>
+                </div>
+                <div className="mt-2 flex items-center gap-2 border-t border-stone-100 pt-2">
+                  <span className="text-xs text-stone-500">Who sees it</span>
+                  <select
+                    value={vis}
+                    disabled={busy}
+                    aria-label={`Who sees ${it.title}`}
+                    onChange={(e) => setVisibility(it.id, e.target.value as CardVisibility)}
+                    className={`rounded-lg border px-2 py-1 text-xs ${
+                      vis === "public" ? "border-stone-300 text-stone-700" : "border-accent-300 bg-accent-50 text-accent-900"
+                    }`}
+                  >
+                    {(["public", "unlock", "private"] as CardVisibility[]).map((v) => (
+                      <option key={v} value={v}>
+                        {VISIBILITY_LABELS[v]}
+                      </option>
+                    ))}
+                  </select>
+                  {vis === "unlock" && <span className="text-xs text-accent-800">🔒 released per person, below</span>}
+                </div>
               </div>
-              <button
-                disabled={busy}
-                onClick={() => save(items.filter((x) => x.id !== it.id))}
-                className="text-xs text-red-600 underline disabled:opacity-50"
-              >
-                remove
-              </button>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {addMode === null && (
           <button
             onClick={() => setAddMode("choose")}
-            className="w-full rounded-lg border-2 border-dashed border-stone-300 py-3 text-sm text-purple-800 hover:border-purple-400"
+            className="w-full rounded-lg border-2 border-dashed border-stone-300 py-3 text-sm text-accent-800 hover:border-accent-400"
           >
             + Add to my card
           </button>
         )}
 
+        <ShareExtras token={token} slug={slug} lockedTitles={items.filter((it) => itemVisibility(it) === "unlock").map((it) => it.title)} />
+
         {addMode === "choose" && (
-          <div className="rounded-xl border border-purple-200 bg-purple-50/50 p-4 space-y-2">
+          <div className="rounded-xl border border-accent-200 bg-accent-50/50 p-4 space-y-2">
             <p className="text-sm font-medium">What do you want to add?</p>
             <div className="grid gap-2 sm:grid-cols-3">
-              <button onClick={() => setAddMode("preset")} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm hover:border-purple-400">
+              <button onClick={() => setAddMode("preset")} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm hover:border-accent-400">
                 Popular links
                 <span className="block text-xs text-stone-500">GitHub, email, website…</span>
               </button>
-              <button onClick={() => setAddMode("other")} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm hover:border-purple-400">
+              <button onClick={() => setAddMode("other")} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm hover:border-accent-400">
                 Other link
                 <span className="block text-xs text-stone-500">any title + any URL</span>
               </button>
-              <button onClick={() => setAddMode("document")} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm hover:border-purple-400">
+              <button onClick={() => setAddMode("document")} className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm hover:border-accent-400">
                 Document
                 <span className="block text-xs text-stone-500">resume or any PDF</span>
               </button>
@@ -253,14 +286,14 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
         )}
 
         {addMode === "preset" && (
-          <form onSubmit={addItem} className="rounded-xl border border-purple-200 bg-purple-50/50 p-4 space-y-3">
+          <form onSubmit={addItem} className="rounded-xl border border-accent-200 bg-accent-50/50 p-4 space-y-3">
             <div className="flex flex-wrap gap-2">
               {CARD_PRESETS.map((p) => (
                 <button
                   type="button"
                   key={p.kind}
                   onClick={() => setPresetKind(p.kind)}
-                  className={`rounded-full border px-3 py-1 text-sm ${presetKind === p.kind ? "border-purple-600 bg-purple-600 text-white" : "border-stone-300 bg-white hover:border-purple-400"}`}
+                  className={`rounded-full border px-3 py-1 text-sm ${presetKind === p.kind ? "border-accent-600 bg-accent-600 text-white" : "border-stone-300 bg-white hover:border-accent-400"}`}
                 >
                   {p.label}
                 </button>
@@ -286,7 +319,7 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
         )}
 
         {addMode === "other" && (
-          <form onSubmit={addItem} className="rounded-xl border border-purple-200 bg-purple-50/50 p-4 space-y-3">
+          <form onSubmit={addItem} className="rounded-xl border border-accent-200 bg-accent-50/50 p-4 space-y-3">
             <Field label="Title" required hint="What is it? e.g. Devpost, Blog, Calendly">
               <TextInput value={newTitle} onChange={(e) => setNewTitle(e.target.value)} maxLength={40} required />
             </Field>
@@ -303,7 +336,7 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
         )}
 
         {addMode === "document" && (
-          <form onSubmit={addItem} className="rounded-xl border border-purple-200 bg-purple-50/50 p-4 space-y-3">
+          <form onSubmit={addItem} className="rounded-xl border border-accent-200 bg-accent-50/50 p-4 space-y-3">
             <Field label="Title" required hint="e.g. Resume, Portfolio PDF">
               <TextInput value={newTitle} onChange={(e) => setNewTitle(e.target.value)} maxLength={40} required />
             </Field>

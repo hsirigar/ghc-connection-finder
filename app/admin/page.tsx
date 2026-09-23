@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { baseUrl } from "@/lib/verification";
+import { SYNC_ATTEMPT_KEY, SYNC_STATUS_KEY, describeAnomaly, type SyncAnomaly } from "@/lib/sync";
 import { AdminControls, AdminRowActions } from "./controls";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <h1 className="text-xl font-semibold">Admin</h1>
         <form method="GET" className="flex gap-2">
           <input name="adminToken" type="password" placeholder="Admin token" className="flex-1 rounded-lg border border-stone-300 px-3 py-2 text-sm" />
-          <button className="rounded-lg bg-purple-700 px-4 py-2 text-sm text-white">Enter</button>
+          <button className="rounded-lg bg-accent-700 px-4 py-2 text-sm text-white">Enter</button>
         </form>
       </div>
     );
@@ -26,17 +27,27 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   // eslint-disable-next-line react-hooks/purity -- server component rendered per request (force-dynamic); wall-clock window is intentional
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  const [attendees, speakers, companies, pendingTokens, lastSync, matchResults, planItemCount, eventRows] =
+  const [attendees, speakers, companies, pendingTokens, lastSync, matchResults, planItemCount, eventRows, syncStatusRow] =
     await Promise.all([
       prisma.attendee.findMany({ orderBy: { createdAt: "desc" } }),
       prisma.speaker.findMany({ orderBy: { createdAt: "desc" }, include: { sessions: true } }),
       prisma.company.findMany({ orderBy: { createdAt: "desc" } }),
       prisma.verificationToken.findMany({ where: { usedAt: null }, orderBy: { createdAt: "desc" }, take: 30 }),
-      prisma.meta.findUnique({ where: { key: "last_ghc_sync" } }),
+      prisma.meta.findUnique({ where: { key: SYNC_ATTEMPT_KEY } }),
       prisma.matchResult.findMany(),
       prisma.planItem.count(),
       prisma.appEvent.groupBy({ by: ["name"], _count: true, where: { createdAt: { gte: thirtyDaysAgo } } }),
+      prisma.meta.findUnique({ where: { key: SYNC_STATUS_KEY } }),
     ]);
+
+  // Last sync outcome, so a feed that stopped arriving is visible here and not
+  // only in the host's logs. A malformed row is treated as "no status yet".
+  let syncStatus: { ok?: boolean; summary?: string; anomalies?: SyncAnomaly[] } | null = null;
+  try {
+    if (syncStatusRow) syncStatus = JSON.parse(syncStatusRow.value);
+  } catch {
+    syncStatus = null;
+  }
 
   const emailConfigured = Boolean(process.env.RESEND_API_KEY);
 
@@ -65,6 +76,24 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         Last GHC catalog sync: {lastSync ? new Date(lastSync.value).toLocaleString() : "never"} · Email delivery:{" "}
         {emailConfigured ? "Resend" : "dev mode (links shown below)"}
       </p>
+
+      {syncStatus && syncStatus.ok === false && (
+        <section className="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-2">
+          <h2 className="font-semibold text-sm text-amber-900">⚠ Last catalog sync did not complete</h2>
+          <p className="text-xs text-amber-900">{syncStatus.summary}</p>
+          {(syncStatus.anomalies ?? []).length > 0 && (
+            <ul className="list-disc pl-5 text-xs text-amber-900 space-y-1">
+              {(syncStatus.anomalies ?? []).map((a, i) => (
+                <li key={i}>{describeAnomaly(a)}</li>
+              ))}
+            </ul>
+          )}
+          <p className="text-xs text-amber-800">
+            Existing catalog rows are untouched; they are simply not being refreshed. If the upstream catalog is
+            mid-republish this clears itself on the next run.
+          </p>
+        </section>
+      )}
 
       <section className="rounded-xl border border-stone-200 bg-white p-4">
         <h2 className="font-semibold text-sm mb-3">Metrics (last 30 days)</h2>
@@ -118,7 +147,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <span className="text-stone-500">
                   [{t.purpose}] {t.entityType}:
                 </span>{" "}
-                <a className="text-purple-800 underline break-all" href={`${baseUrl()}/verify/${t.token}`}>
+                <a className="text-accent-800 underline break-all" href={`${baseUrl()}/verify/${t.token}`}>
                   {baseUrl()}/verify/{t.token}
                 </a>
               </li>
@@ -206,7 +235,7 @@ function AdminTable({
                     {r.link && (
                       <>
                         {" "}
-                        <a href={r.link} target="_blank" rel="noopener noreferrer" className="text-purple-800 underline">
+                        <a href={r.link} target="_blank" rel="noopener noreferrer" className="text-accent-800 underline">
                           check LinkedIn ↗
                         </a>
                       </>

@@ -32,7 +32,8 @@ export async function POST(req: Request) {
   }
   if (action === "run_sync") {
     const result = await runGhcSync();
-    return NextResponse.json({ ok: true, message: result.summary });
+    // ok reflects the sync outcome, not merely that the request was handled.
+    return NextResponse.json({ ok: result.ok, message: result.summary });
   }
 
   if (!entityType || !entityId) return jsonError(400, "entityType and entityId required");

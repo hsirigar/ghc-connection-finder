@@ -56,7 +56,7 @@ export function MatchSection({
           {cards.length > PREVIEW_COUNT && (
             <button
               onClick={() => setExpanded(!expanded)}
-              className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-purple-800 hover:border-purple-400"
+              className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm text-accent-800 hover:border-accent-400"
             >
               {expanded ? "Show fewer" : `See all ${cards.length} matches`}
             </button>
@@ -72,10 +72,10 @@ function MatchCard({ card: c }: { card: MatchCardData }) {
     <>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-medium text-purple-900">{c.title}</p>
+          <p className="font-medium text-accent-900">{c.title}</p>
           {c.subtitle && <p className="text-xs text-stone-500">{c.subtitle}</p>}
         </div>
-        <span className="shrink-0 rounded-full bg-purple-100 text-purple-800 text-xs font-semibold px-2.5 py-1">
+        <span className="shrink-0 rounded-full bg-accent-100 text-accent-800 text-xs font-semibold px-2.5 py-1">
           {c.percent}% match
         </span>
       </div>
@@ -110,7 +110,7 @@ function MatchCard({ card: c }: { card: MatchCardData }) {
   const cls = "rounded-xl border border-stone-200 bg-white p-4 shadow-sm";
   if (c.href) {
     return (
-      <Link href={c.href} className={`${cls} block hover:border-purple-400 hover:shadow transition`}>
+      <Link href={c.href} className={`${cls} block hover:border-accent-400 hover:shadow transition`}>
         {inner}
       </Link>
     );
@@ -123,7 +123,7 @@ function ExternalMini({ href, label }: { href: string; label: string }) {
     <span
       role="link"
       tabIndex={0}
-      className="text-purple-800 underline cursor-pointer"
+      className="text-accent-800 underline cursor-pointer"
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();

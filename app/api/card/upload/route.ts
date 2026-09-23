@@ -44,6 +44,9 @@ export async function POST(req: Request) {
       attendeeId: me.id,
       // Original filename discarded: avoids leaking local paths/PII in URLs.
       name: purpose === "photo" ? "photo" : "document.pdf",
+      // Explicit, because it decides whether this file is ever servable
+      // without a credential (see app/api/files/[id]).
+      purpose,
       mimeType: file.type,
       bytes,
     },

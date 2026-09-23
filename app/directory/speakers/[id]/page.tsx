@@ -32,7 +32,7 @@ export default async function SpeakerDetail({ params }: { params: Promise<{ id: 
       {!s.linkedinUrl && (
         <p className="text-xs text-stone-500">
           Imported from the official GHC catalog. No contact link until the speaker{" "}
-          <Link href="/speak" className="underline text-purple-800">
+          <Link href="/speak" className="underline text-accent-800">
             claims this listing
           </Link>
           .

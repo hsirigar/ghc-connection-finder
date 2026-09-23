@@ -42,7 +42,7 @@ export default function AttendeesDirectory() {
           To browse fellow attendees, sign up and verify your email; then open your match page once, and this list
           unlocks. Speakers, sessions, and companies stay open to everyone.
         </p>
-        <Link href="/attend" className="inline-block rounded-lg bg-purple-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-purple-800">
+        <Link href="/attend" className="inline-block rounded-lg bg-accent-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-800">
           Sign up (3 minutes)
         </Link>
         <p className="text-xs text-stone-500">Already signed up? Open your match link from the verification email, then come back.</p>

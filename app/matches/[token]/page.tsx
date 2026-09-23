@@ -156,10 +156,10 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
           after at GHC and we&apos;ll match you to the right speakers, sessions, companies, and people.
         </p>
         <div className="flex flex-wrap justify-center gap-3">
-          <Link href={`/me/${token}`} className="rounded-lg bg-purple-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-purple-800">
+          <Link href={`/me/${token}`} className="rounded-lg bg-accent-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-800">
             Add my interests
           </Link>
-          <Link href={`/me/${token}/card`} className="rounded-lg border border-stone-300 bg-white px-5 py-2.5 text-sm text-purple-800 hover:border-purple-400">
+          <Link href={`/me/${token}/card`} className="rounded-lg border border-stone-300 bg-white px-5 py-2.5 text-sm text-accent-800 hover:border-accent-400">
             Back to my QR card
           </Link>
         </div>
@@ -170,7 +170,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
   return (
     <div className="space-y-10">
       <TokenSaver token={token} />
-      <div className="rounded-xl bg-purple-50 border border-purple-100 p-6">
+      <div className="rounded-xl bg-accent-50 border border-accent-100 p-6">
         <h1 className="text-2xl font-bold">Your GHC matches, {firstName}</h1>
         <p className="text-sm text-stone-600 mt-1">
           Matched from your interests: strongest first, and only what clears the match threshold (no padding).
@@ -178,10 +178,10 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
           sessions, companies, and attendees join.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Link href={`/plan/${token}`} className="inline-block rounded-lg bg-purple-700 px-4 py-2 text-sm font-medium text-white hover:bg-purple-800">
+          <Link href={`/plan/${token}`} className="inline-block rounded-lg bg-accent-700 px-4 py-2 text-sm font-medium text-white hover:bg-accent-800">
             Open my GHC plan →
           </Link>
-          <Link href={`/me/${token}/card`} className="inline-block rounded-lg border border-purple-300 bg-white px-4 py-2 text-sm font-medium text-purple-800 hover:border-purple-500">
+          <Link href={`/me/${token}/card`} className="inline-block rounded-lg border border-accent-300 bg-white px-4 py-2 text-sm font-medium text-accent-800 hover:border-accent-500">
             My QR intro card
           </Link>
         </div>
@@ -222,10 +222,10 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
       )}
 
       <div className="border-t border-stone-200 pt-6 flex flex-wrap items-center gap-4 text-sm">
-        <Link href={`/me/${token}`} className="text-purple-800 underline">
+        <Link href={`/me/${token}`} className="text-accent-800 underline">
           View / edit my answers
         </Link>
-        <Link href="/directory/speakers" className="text-purple-800 underline">
+        <Link href="/directory/speakers" className="text-accent-800 underline">
           Browse the full directory
         </Link>
         <DeleteMyProfile token={token} />

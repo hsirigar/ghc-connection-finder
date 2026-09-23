@@ -1,8 +1,33 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fdfcfb;
+  /* Matte warm paper rather than near-white: a flat, slightly warm ground
+     reads as printed matter instead of a glowing product page. */
+  --background: #f8f7f4;
   --foreground: #1c1917;
+}
+
+@theme {
+  /* Accent: muted pine.
+     Chosen against the grain on purpose. Purple, indigo and violet have
+     become the house colours of AI-generated interfaces, so a desaturated
+     green-teal reads as considered rather than templated, and it sits
+     properly against the warm stone neutrals and the amber we already use
+     for "needs action" (amber and teal are complementary, so the action
+     colour still cuts through instead of competing).
+     Low chroma throughout keeps it matte: no neon, no glow.
+     This is the single knob for the app's colour. Change these ten values
+     and every button, badge, link and panel follows. */
+  --color-accent-50: #f3f7f6;
+  --color-accent-100: #e3edeb;
+  --color-accent-200: #c6dad6;
+  --color-accent-300: #9ec0ba;
+  --color-accent-400: #71a099;
+  --color-accent-500: #4f847c;
+  --color-accent-600: #3d6a64;
+  --color-accent-700: #335651;
+  --color-accent-800: #2c4643;
+  --color-accent-900: #263a38;
 }
 
 @theme inline {

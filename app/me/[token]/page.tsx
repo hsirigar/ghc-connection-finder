@@ -88,7 +88,7 @@ export default function MyProfilePage({ params }: { params: Promise<{ token: str
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <Link href={`/matches/${token}`} className="text-sm text-purple-800 underline">
+        <Link href={`/matches/${token}`} className="text-sm text-accent-800 underline">
           ← Back to my matches
         </Link>
         <h1 className="text-2xl font-bold mt-2">My profile</h1>
@@ -100,14 +100,14 @@ export default function MyProfilePage({ params }: { params: Promise<{ token: str
 
       {result && <Notice kind={result.ok ? "success" : "error"}>{result.message}</Notice>}
 
-      <div className="rounded-xl border border-purple-200 bg-purple-50/60 p-4 space-y-2">
-        <p className="text-sm font-medium text-purple-900">Fill this from your LinkedIn</p>
+      <div className="rounded-xl border border-accent-200 bg-accent-50/60 p-4 space-y-2">
+        <p className="text-sm font-medium text-accent-900">Fill this from your LinkedIn</p>
         <p className="text-xs text-stone-600">
           On your LinkedIn profile: More → Save to PDF, then upload it here. We extract your topics and skills for you
           to review below, then discard the PDF. We never fetch LinkedIn directly.
         </p>
         <div className="flex flex-wrap items-center gap-3">
-          <label className="cursor-pointer rounded-lg border border-purple-300 bg-white px-3 py-1.5 text-sm text-purple-800 hover:border-purple-500">
+          <label className="cursor-pointer rounded-lg border border-accent-300 bg-white px-3 py-1.5 text-sm text-accent-800 hover:border-accent-500">
             {pdfBusy ? "Reading PDF…" : "Import from LinkedIn PDF"}
             <input type="file" accept="application/pdf" className="hidden" disabled={pdfBusy} onChange={(e) => e.target.files?.[0] && importPdf(e.target.files[0])} />
           </label>

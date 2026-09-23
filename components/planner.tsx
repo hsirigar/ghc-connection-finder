@@ -24,6 +24,15 @@ export function clearStoredToken(): void {
   } catch {
     // nothing to clear
   }
+  // Signing out has to clear the offline copies too. The service worker keeps
+  // matches/plan/profile pages for use at the venue, and those pages are
+  // reachable by URL alone, so leaving them cached would show the next person
+  // holding this phone everything the owner just signed out of.
+  try {
+    navigator.serviceWorker?.controller?.postMessage({ type: "clear-private" });
+  } catch {
+    // no service worker (dev, unsupported browser): nothing cached anyway
+  }
   window.dispatchEvent(new Event(TOKEN_EVENT));
 }
 
@@ -91,7 +100,7 @@ export function AddToPlan({
       </span>
     );
   return (
-    <button onClick={add} disabled={state === "busy"} className={`${base} border-stone-300 bg-white text-purple-800 hover:border-purple-400 disabled:opacity-50`}>
+    <button onClick={add} disabled={state === "busy"} className={`${base} border-stone-300 bg-white text-accent-800 hover:border-accent-400 disabled:opacity-50`}>
       {state === "busy" ? "Adding…" : "+ Add to my plan"}
     </button>
   );

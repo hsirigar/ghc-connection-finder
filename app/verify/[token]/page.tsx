@@ -27,11 +27,11 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
               : "Links are valid for 10 minutes. Request a fresh one and click it right away."}
         </p>
         <p className="text-sm">
-          <Link href="/login" className="text-purple-800 underline">
+          <Link href="/login" className="text-accent-800 underline">
             Log in or recover access
           </Link>{" "}
           ·{" "}
-          <Link href="/attend" className="text-purple-800 underline">
+          <Link href="/attend" className="text-accent-800 underline">
             Sign up again
           </Link>
         </p>

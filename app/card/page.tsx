@@ -93,7 +93,7 @@ export default function CardSignupPage() {
 
           <p className="text-xs text-stone-500">
             Want personalized matches too?{" "}
-            <Link href="/attend" className="text-purple-800 underline">
+            <Link href="/attend" className="text-accent-800 underline">
               Take the full questionnaire instead
             </Link>{" "}
             , you can always add a card afterward.

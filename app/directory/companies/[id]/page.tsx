@@ -65,7 +65,7 @@ export default async function CompanyDetail({ params }: { params: Promise<{ id: 
       {!enriched && (
         <p className="text-xs text-stone-500">
           Imported from the official GHC exhibitor list. Role and skill details appear once the company{" "}
-          <Link href="/company" className="underline text-purple-800">
+          <Link href="/company" className="underline text-accent-800">
             claims this listing
           </Link>
           .

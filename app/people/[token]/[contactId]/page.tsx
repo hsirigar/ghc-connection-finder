@@ -31,9 +31,25 @@ const KIND_LABELS: Record<string, string> = {
   other: "• other",
 };
 
+// A failing route does not always answer in JSON, and parsing an empty body
+// throws. Read defensively so a server fault surfaces as a message rather
+// than as silence.
+async function readJson(res: Response): Promise<Record<string, unknown>> {
+  try {
+    const text = await res.text();
+    return text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
 export default function ContactDetail({ params }: { params: Promise<{ token: string; contactId: string }> }) {
   const { token, contactId } = use(params);
   const router = useRouter();
+  // Clock read once per mount: reading it during render is impure (the same
+  // render could produce different output), and "3 days ago" does not need to
+  // tick while the page is open.
+  const [renderedAt] = useState(() => Date.now());
   const [contact, setContact] = useState<Contact | null>(null);
   const [interactions, setInteractions] = useState<Interaction[]>([]);
   const [followUps, setFollowUps] = useState<FollowUp[]>([]);
@@ -46,6 +62,11 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
   const [bio, setBio] = useState("");
   const [prep, setPrep] = useState<string | null>(null);
   const [prepBusy, setPrepBusy] = useState(false);
+  // The AI actions used to swallow every failure: the button stopped spinning
+  // and nothing appeared, which is indistinguishable from a broken app. When
+  // Groq retired the model underneath us, this is why it looked like nothing
+  // happened at all.
+  const [aiError, setAiError] = useState<string | null>(null);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfMsg, setPdfMsg] = useState<string | null>(null);
   const [report, setReport] = useState<string | null>(null);
@@ -93,9 +114,10 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
   async function getReport() {
     setReportBusy(true);
     const res = await fetch(`/api/people/${contactId}/report?token=${encodeURIComponent(token)}`, { method: "POST" });
-    const d = await res.json();
+    const d = await readJson(res);
     setReportBusy(false);
-    if (res.ok) setReport(d.report);
+    if (res.ok) setReport(d.report as string);
+    else setAiError((d.error as string) ?? `Couldn't assemble the report (error ${res.status}).`);
   }
 
   async function sendChat(e: React.FormEvent) {
@@ -118,10 +140,17 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
 
   async function getRecall() {
     setRecallBusy(true);
-    const res = await fetch(`/api/people/${contactId}/recall?token=${encodeURIComponent(token)}`, { method: "POST" });
-    const d = await res.json();
-    setRecallBusy(false);
-    if (res.ok) setRecall(d.summary);
+    setAiError(null);
+    try {
+      const res = await fetch(`/api/people/${contactId}/recall?token=${encodeURIComponent(token)}`, { method: "POST" });
+      const d = await readJson(res);
+      if (res.ok) setRecall(d.summary as string);
+      else setAiError((d.error as string) ?? `Couldn't build a recall summary (error ${res.status}).`);
+    } catch {
+      setAiError("Couldn't reach the server. Check your connection and try again.");
+    } finally {
+      setRecallBusy(false);
+    }
   }
 
   async function uploadPdf(file: File) {
@@ -142,16 +171,22 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
   }
 
   async function getPrep() {
-    if (!bio.trim()) return;
     setPrepBusy(true);
-    const res = await fetch(`/api/people/${contactId}/prep?token=${encodeURIComponent(token)}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ bio }),
-    });
-    const d = await res.json();
-    setPrepBusy(false);
-    if (res.ok) setPrep(d.points);
+    setAiError(null);
+    try {
+      const res = await fetch(`/api/people/${contactId}/prep?token=${encodeURIComponent(token)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bio }),
+      });
+      const d = await readJson(res);
+      if (res.ok) setPrep(d.points as string);
+      else setAiError((d.error as string) ?? `Couldn't generate talking points (error ${res.status}).`);
+    } catch {
+      setAiError("Couldn't reach the server. Check your connection and try again.");
+    } finally {
+      setPrepBusy(false);
+    }
   }
 
   async function followUpStatus(id: string, status: "done" | "open") {
@@ -180,7 +215,7 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <Link href={`/people/${token}`} className="text-sm text-purple-800 underline">
+      <Link href={`/people/${token}`} className="text-sm text-accent-800 underline">
         ← All my people
       </Link>
 
@@ -189,7 +224,7 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
           <h1 className="text-2xl font-bold">{contact.name}</h1>
           <p className="text-sm text-stone-600">{[contact.roleLabel, contact.company, `met at ${contact.eventName}`].filter(Boolean).join(" · ")}</p>
           {contact.linkedinUrl && (
-            <a href={contact.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-purple-800 underline">
+            <a href={contact.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-accent-800 underline">
               LinkedIn ↗
             </a>
           )}
@@ -200,11 +235,11 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
       </div>
 
       {/* Add a note */}
-      <section className="rounded-2xl border-2 border-purple-300 bg-purple-50 p-4 space-y-3 shadow-sm">
-        <h2 className="font-semibold text-base text-purple-900">🎙 Capture what happened</h2>
+      <section className="rounded-2xl border-2 border-accent-300 bg-accent-50 p-4 space-y-3 shadow-sm">
+        <h2 className="font-semibold text-base text-accent-900">🎙 Capture what happened</h2>
         <VoiceNote token={token} onTranscript={(t) => setNote((n) => (n ? `${n} ${t}` : t))} />
         <TextArea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={4000} placeholder="What did you talk about? Any commitments or next steps?" />
-        <button onClick={saveNote} disabled={savingNote || !note.trim()} className="rounded-lg bg-purple-700 px-4 py-2 text-sm font-medium text-white hover:bg-purple-800 disabled:opacity-50">
+        <button onClick={saveNote} disabled={savingNote || !note.trim()} className="rounded-lg bg-accent-700 px-4 py-2 text-sm font-medium text-white hover:bg-accent-800 disabled:opacity-50">
           {savingNote ? "Saving & analyzing…" : "Save note"}
         </button>
       </section>
@@ -221,7 +256,7 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
                   {f.draftMessage && <p className="text-xs text-stone-500 mt-1 italic">Draft: {f.draftMessage}</p>}
                   <p className="text-xs text-stone-400">{[f.channel, f.dueAt ? new Date(f.dueAt).toLocaleDateString() : null].filter(Boolean).join(" · ")}</p>
                 </div>
-                <button onClick={() => followUpStatus(f.id, f.status === "done" ? "open" : "done")} className="shrink-0 text-xs text-purple-800 underline">
+                <button onClick={() => followUpStatus(f.id, f.status === "done" ? "open" : "done")} className="shrink-0 text-xs text-accent-800 underline">
                   {f.status === "done" ? "undo" : "done"}
                 </button>
               </div>
@@ -231,10 +266,10 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
       )}
 
       {/* Recall */}
-      <section className="rounded-xl border border-purple-200 bg-purple-50/60 p-4 space-y-2">
+      <section className="rounded-xl border border-accent-200 bg-accent-50/60 p-4 space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-sm text-purple-900">🧠 Recall</h2>
-          <button onClick={getRecall} disabled={recallBusy || interactions.length === 0} className="text-xs text-purple-800 underline disabled:opacity-40">
+          <h2 className="font-semibold text-sm text-accent-900">🧠 Recall</h2>
+          <button onClick={getRecall} disabled={recallBusy || interactions.length === 0} className="text-xs text-accent-800 underline disabled:opacity-40">
             {recallBusy ? "thinking…" : recall ? "refresh" : "generate"}
           </button>
         </div>
@@ -246,13 +281,13 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
       </section>
 
       {/* Organized report */}
-      <section className="rounded-xl border border-purple-200 bg-white p-4 space-y-2">
+      <section className="rounded-xl border border-accent-200 bg-white p-4 space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-sm text-purple-900">📋 Full report</h2>
+          <h2 className="font-semibold text-sm text-accent-900">📋 Full report</h2>
           <button
             onClick={getReport}
             disabled={reportBusy}
-            className="text-xs text-purple-800 underline disabled:opacity-40"
+            className="text-xs text-accent-800 underline disabled:opacity-40"
           >
             {reportBusy ? "assembling…" : report ? "refresh" : "generate"}
           </button>
@@ -268,8 +303,8 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
       </section>
 
       {/* Ask about this person */}
-      <section className="rounded-xl border border-purple-200 bg-white p-4 space-y-3">
-        <h2 className="font-semibold text-sm text-purple-900">💬 Ask about {contact.name.split(" ")[0]}</h2>
+      <section className="rounded-xl border border-accent-200 bg-white p-4 space-y-3">
+        <h2 className="font-semibold text-sm text-accent-900">💬 Ask about {contact.name.split(" ")[0]}</h2>
         {chat.length === 0 && (
           <p className="text-xs text-stone-500">
             Ask anything answerable from your notes: &quot;what did she ask me to do?&quot;, &quot;how long since we
@@ -279,7 +314,7 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
         {chat.length > 0 && (
           <div className="space-y-2 max-h-80 overflow-y-auto">
             {chat.map((m, i) => (
-              <div key={i} className={`rounded-lg px-3 py-2 text-sm ${m.role === "user" ? "bg-purple-50 border border-purple-100 ml-8" : "bg-stone-50 border border-stone-100 mr-8"}`}>
+              <div key={i} className={`rounded-lg px-3 py-2 text-sm ${m.role === "user" ? "bg-accent-50 border border-accent-100 ml-8" : "bg-stone-50 border border-stone-100 mr-8"}`}>
                 {m.content}
               </div>
             ))}
@@ -294,7 +329,7 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
             maxLength={2000}
             placeholder="Ask a question…"
           />
-          <button disabled={chatBusy || !chatInput.trim()} className="shrink-0 rounded-lg bg-purple-700 px-4 text-sm text-white disabled:opacity-50">
+          <button disabled={chatBusy || !chatInput.trim()} className="shrink-0 rounded-lg bg-accent-700 px-4 text-sm text-white disabled:opacity-50">
             Ask
           </button>
         </form>
@@ -307,25 +342,25 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
         {interactions.length === 0 ? (
           <p className="text-sm text-stone-500">No notes yet.</p>
         ) : (
-          <ol className="relative ml-2 border-l-2 border-purple-200">
+          <ol className="relative ml-2 border-l-2 border-accent-200">
             {[...interactions].reverse().map((i, idx, arr) => {
               const isLatest = idx === arr.length - 1;
               const d = new Date(i.createdAt);
-              const days = Math.floor((Date.now() - d.getTime()) / 86_400_000);
+              const days = Math.floor((renderedAt - d.getTime()) / 86_400_000);
               const ago = days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
               return (
                 <li key={i.id} className={`relative pl-6 ${isLatest ? "pb-1" : "pb-6"}`}>
                   <span
                     aria-hidden
                     className={`absolute -left-[9px] top-1.5 h-4 w-4 rounded-full border-2 ${
-                      isLatest ? "border-purple-600 bg-purple-600 ring-4 ring-purple-100" : "border-purple-300 bg-white"
+                      isLatest ? "border-accent-600 bg-accent-600 ring-4 ring-accent-100" : "border-accent-300 bg-white"
                     }`}
                   />
                   <p className="text-xs text-stone-400">
                     <span className="font-medium text-stone-600">{KIND_LABELS[i.kind] ?? "📝 note"}</span>
                     {" · "}
                     {d.toLocaleDateString(undefined, { month: "short", day: "numeric" })} · {ago}
-                    {isLatest && <span className="ml-2 rounded-full bg-purple-100 px-2 py-0.5 text-purple-700">latest</span>}
+                    {isLatest && <span className="ml-2 rounded-full bg-accent-100 px-2 py-0.5 text-accent-700">latest</span>}
                   </p>
                   <div className="mt-1 rounded-lg border border-stone-200 bg-white p-3">
                     {i.structured?.summary && <p className="text-sm font-medium">{i.structured.summary}</p>}
@@ -358,7 +393,7 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
           text, discard the PDF, and never fetch LinkedIn directly.
         </p>
         <div className="flex flex-wrap items-center gap-3">
-          <label className="cursor-pointer rounded-lg border border-purple-300 bg-white px-3 py-1.5 text-sm text-purple-800 hover:border-purple-500">
+          <label className="cursor-pointer rounded-lg border border-accent-300 bg-white px-3 py-1.5 text-sm text-accent-800 hover:border-accent-500">
             {pdfBusy ? "Reading PDF…" : "Upload LinkedIn PDF"}
             <input
               type="file"
@@ -371,10 +406,11 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
           {pdfMsg && <span className="text-xs text-stone-500">{pdfMsg}</span>}
         </div>
         <textarea className={inputClass} rows={4} value={bio} onChange={(e) => setBio(e.target.value)} maxLength={100000} placeholder="…or paste a bio / notes about their background" />
-        <button onClick={getPrep} disabled={prepBusy || !bio.trim()} className="rounded-lg border border-purple-300 bg-white px-4 py-2 text-sm font-medium text-purple-800 hover:border-purple-500 disabled:opacity-50">
+        <button onClick={getPrep} disabled={prepBusy} className="rounded-lg border border-accent-300 bg-white px-4 py-2 text-sm font-medium text-accent-800 hover:border-accent-500 disabled:opacity-50">
           {prepBusy ? "thinking…" : "Get talking points"}
         </button>
-        {prep && <div className="text-sm text-stone-700 whitespace-pre-wrap rounded-lg bg-purple-50 border border-purple-100 p-3">{prep}</div>}
+        {aiError && <p className="text-sm text-rose-700">{aiError}</p>}
+        {prep && <div className="text-sm text-stone-700 whitespace-pre-wrap rounded-lg bg-accent-50 border border-accent-100 p-3">{prep}</div>}
       </section>
     </div>
   );

@@ -116,12 +116,12 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
   return (
     <div className="space-y-8">
       <TokenSaver token={token} />
-      <div className="rounded-xl bg-purple-50 border border-purple-100 p-6">
+      <div className="rounded-xl bg-accent-50 border border-accent-100 p-6">
         <h1 className="text-2xl font-bold">My people</h1>
         <p className="text-sm text-stone-600 mt-1">
           Everyone you meet at GHC, what you discussed, and who to follow up with. Private to you.
         </p>
-        <button onClick={() => setShowAdd((v) => !v)} className="mt-3 rounded-lg bg-purple-700 px-4 py-2 text-sm font-medium text-white hover:bg-purple-800">
+        <button onClick={() => setShowAdd((v) => !v)} className="mt-3 rounded-lg bg-accent-700 px-4 py-2 text-sm font-medium text-white hover:bg-accent-800">
           ＋ Add someone I met
         </button>
       </div>
@@ -157,7 +157,7 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
               <div key={f.id} className="rounded-lg border border-stone-200 bg-white p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <Link href={`/people/${token}/${f.contactId}`} className="font-medium text-purple-900 hover:underline">
+                    <Link href={`/people/${token}/${f.contactId}`} className="font-medium text-accent-900 hover:underline">
                       {f.contactName}
                     </Link>
                     <p className="text-sm text-stone-600">{f.reason}</p>
@@ -187,7 +187,7 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
           <h2 className="font-semibold text-stone-700">📊 GHC 26 so far</h2>
           <div className="flex flex-wrap gap-2 text-sm">
             {Object.entries(summary.roleCounts).map(([r, n]) => (
-              <span key={r} className="rounded-full bg-purple-100 text-purple-800 px-3 py-1">
+              <span key={r} className="rounded-full bg-accent-100 text-accent-800 px-3 py-1">
                 {n} {r}
                 {n > 1 ? "s" : ""}
               </span>
@@ -212,7 +212,7 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
               if (!e.target.value) setMatchIds(null);
             }}
           />
-          <button className="shrink-0 rounded-lg border border-stone-300 bg-white px-4 text-sm text-purple-800 hover:border-purple-400" disabled={searching}>
+          <button className="shrink-0 rounded-lg border border-stone-300 bg-white px-4 text-sm text-accent-800 hover:border-accent-400" disabled={searching}>
             {searching ? "…" : "Search"}
           </button>
         </form>
@@ -220,10 +220,10 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
         {contacts.length === 0 && <Notice kind="info">No one yet. Tap &quot;Add someone I met&quot; after your next conversation.</Notice>}
         <div className="grid gap-3 sm:grid-cols-2">
           {shown.map((c) => (
-            <Link key={c.id} href={`/people/${token}/${c.id}`} className="block rounded-xl border border-stone-200 bg-white p-4 shadow-sm hover:border-purple-400 hover:shadow transition">
+            <Link key={c.id} href={`/people/${token}/${c.id}`} className="block rounded-xl border border-stone-200 bg-white p-4 shadow-sm hover:border-accent-400 hover:shadow transition">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-medium text-purple-900">{c.name}</p>
+                  <p className="font-medium text-accent-900">{c.name}</p>
                   <p className="text-xs text-stone-500">{[c.roleLabel, c.company].filter(Boolean).join(" · ")}</p>
                 </div>
                 {c.openFollowUps > 0 && <span className="shrink-0 rounded-full bg-amber-100 text-amber-800 text-xs px-2 py-0.5">{c.openFollowUps} to do</span>}
