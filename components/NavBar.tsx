@@ -52,6 +52,11 @@ export function NavBar() {
   const itemCls = "block rounded-md px-3 py-2 text-sm text-stone-700 hover:bg-accent-50 hover:text-accent-900";
 
   // Built as data so the signed-in and signed-out menus cannot drift apart.
+  //
+  // Account actions are deliberately absent here: Log in, Sign up and Sign out
+  // sit in the header itself. Burying the two things a first-time visitor is
+  // most likely to want behind a tap was the one real cost of collapsing the
+  // nav, and it is not worth paying.
   const items =
     mounted && token
       ? [
@@ -65,11 +70,9 @@ export function NavBar() {
           { href: "/about", label: "About" },
         ]
       : [
-          { href: "/attend", label: "Get matches" },
           { href: "/directory/speakers", label: "Browse directory" },
           { href: "/event", label: "Event info" },
           { href: "/about", label: "About" },
-          { href: "/login", label: "Log in" },
         ];
 
   return (
@@ -78,42 +81,61 @@ export function NavBar() {
         Notecard
       </Link>
 
-      <div className="relative" ref={wrapRef}>
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          className="flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-1.5 text-sm text-stone-700 hover:border-accent-500 hover:text-accent-900"
-        >
-          Menu
-          <span aria-hidden className={`text-xs transition-transform ${open ? "rotate-180" : ""}`}>
-            ▾
-          </span>
-        </button>
-
-        {open && (
-          <div
-            role="menu"
-            // Solid border rather than a drop shadow: the rest of the app
-            // dropped its shadows, and a floating panel should not be the one
-            // glossy thing left.
-            className="absolute right-0 z-50 mt-2 w-56 rounded-lg border border-stone-300 bg-white p-1"
+      <div className="flex items-center gap-2">
+        <div className="relative" ref={wrapRef}>
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            className="flex items-center gap-2 rounded-lg border border-stone-300 px-3 py-1.5 text-sm text-stone-700 hover:border-accent-500 hover:text-accent-900"
           >
-            {items.map((it) => (
-              <Link key={it.href} href={it.href} role="menuitem" className={itemCls} onClick={() => setOpen(false)}>
-                {it.label}
-              </Link>
-            ))}
-            {mounted && token && (
-              <>
-                <div className="my-1 border-t border-stone-200" />
-                <button type="button" role="menuitem" onClick={signOut} className={`${itemCls} w-full text-left text-stone-500`}>
-                  Sign out
-                </button>
-              </>
-            )}
-          </div>
+            Menu
+            <span aria-hidden className={`text-xs transition-transform ${open ? "rotate-180" : ""}`}>
+              ▾
+            </span>
+          </button>
+
+          {open && (
+            <div
+              role="menu"
+              // Solid border rather than a drop shadow: the rest of the app
+              // dropped its shadows, and a floating panel should not be the one
+              // glossy thing left.
+              className="absolute right-0 z-50 mt-2 w-56 rounded-lg border border-stone-300 bg-white p-1"
+            >
+              {items.map((it) => (
+                <Link key={it.href} href={it.href} role="menuitem" className={itemCls} onClick={() => setOpen(false)}>
+                  {it.label}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Deliberately different weights rather than three identical pills:
+            the primary action is filled, the secondary is plain text, and the
+            menu is outlined. */}
+        {mounted && token ? (
+          <button
+            type="button"
+            onClick={signOut}
+            className="rounded-lg px-2.5 py-1.5 text-sm text-stone-600 hover:text-accent-900"
+          >
+            Sign out
+          </button>
+        ) : (
+          <>
+            <Link href="/login" className="rounded-lg px-2.5 py-1.5 text-sm text-stone-700 hover:text-accent-900">
+              Log in
+            </Link>
+            <Link
+              href="/attend"
+              className="rounded-lg bg-accent-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-700"
+            >
+              Sign up
+            </Link>
+          </>
         )}
       </div>
     </nav>
