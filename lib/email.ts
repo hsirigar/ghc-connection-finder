@@ -34,7 +34,7 @@ export async function sendEmail({ to, subject, html, text, headers }: SendArgs):
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: process.env.EMAIL_FROM ?? "GHC Connection Finder <onboarding@resend.dev>",
+      from: process.env.EMAIL_FROM ?? "Notecard <onboarding@resend.dev>",
       to: [to],
       subject,
       html,
@@ -53,9 +53,9 @@ export async function sendEmail({ to, subject, html, text, headers }: SendArgs):
 }
 
 export function verificationEmail(link: string, entityLabel: string) {
-  const subject = "Confirm your GHC Connection Finder listing";
-  const text = `Confirm your ${entityLabel} on GHC Connection Finder:\n${link}\n\nThis link is valid for 10 minutes and can be used once. If you didn't request this, ignore this email.`;
-  const html = `<p>Confirm your ${entityLabel} on GHC Connection Finder:</p><p><a href="${link}">${link}</a></p><p>This link is valid for 10 minutes and can be used once. If you didn't request this, ignore this email.</p>`;
+  const subject = "Confirm your Notecard listing";
+  const text = `Confirm your ${entityLabel} on Notecard:\n${link}\n\nThis link is valid for 10 minutes and can be used once. If you didn't request this, ignore this email.`;
+  const html = `<p>Confirm your ${entityLabel} on Notecard:</p><p><a href="${link}">${link}</a></p><p>This link is valid for 10 minutes and can be used once. If you didn't request this, ignore this email.</p>`;
   return { subject, text, html };
 }
 
@@ -66,7 +66,7 @@ export function verificationEmail(link: string, entityLabel: string) {
 // email has to say plainly that nothing has changed yet and that ignoring it
 // is the safe move.
 export function profileUpdateEmail(link: string) {
-  const subject = "Confirm changes to your GHC Connection Finder profile";
+  const subject = "Confirm changes to your Notecard profile";
   const intro =
     "Someone submitted the questionnaire using this email address. Your profile has NOT changed.";
   const body =
@@ -150,8 +150,8 @@ export function reminderEmail(p: ReminderPayload) {
 }
 
 export function deletionEmail(link: string) {
-  const subject = "Confirm deletion of your GHC Connection Finder data";
-  const text = `Click to permanently delete your data from GHC Connection Finder:\n${link}\n\nThis link is valid for 10 minutes. If you didn't request this, ignore this email.`;
-  const html = `<p>Click to permanently delete your data from GHC Connection Finder:</p><p><a href="${link}">${link}</a></p><p>This link is valid for 10 minutes. If you didn't request this, ignore this email.</p>`;
+  const subject = "Confirm deletion of your Notecard data";
+  const text = `Click to permanently delete your data from Notecard:\n${link}\n\nThis link is valid for 10 minutes. If you didn't request this, ignore this email.`;
+  const html = `<p>Click to permanently delete your data from Notecard:</p><p><a href="${link}">${link}</a></p><p>This link is valid for 10 minutes. If you didn't request this, ignore this email.</p>`;
   return { subject, text, html };
 }

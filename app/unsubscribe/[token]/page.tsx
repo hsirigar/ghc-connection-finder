@@ -73,7 +73,7 @@ export default function Unsubscribe({ params }: { params: Promise<{ token: strin
 
       <p className="text-sm text-stone-600">
         <Link href="/" className="text-accent-800 underline">
-          Back to GHC Connection Finder
+          Back to Notecard
         </Link>
       </p>
     </div>

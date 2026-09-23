@@ -45,7 +45,7 @@ export async function GET(req: Request) {
   const lines: string[] = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//GHC Connection Finder//EN",
+    "PRODID:-//Notecard//EN",
     "CALSCALE:GREGORIAN",
   ];
   let exported = 0;
@@ -60,7 +60,7 @@ export async function GET(req: Request) {
       `DTEND:${time.end}`,
       `SUMMARY:${icsEscape(s.sessionTitle)}`,
       `LOCATION:${icsEscape(s.sessionLocation ?? "TBD")}`,
-      `DESCRIPTION:${icsEscape(`${s.sessionType} by ${s.speaker.name}. Added from your GHC Connection Finder plan.`)}`,
+      `DESCRIPTION:${icsEscape(`${s.sessionType} by ${s.speaker.name}. Added from your Notecard plan.`)}`,
       "END:VEVENT"
     );
   }

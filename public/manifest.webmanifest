@@ -1,6 +1,6 @@
 {
-  "name": "GHC Connection Finder",
-  "short_name": "GHC Connect",
+  "name": "Notecard",
+  "short_name": "Notecard",
   "description": "Your matches, plan, and QR intro card for the Grace Hopper Celebration. Works offline at the venue.",
   "start_url": "/",
   "display": "standalone",

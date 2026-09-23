@@ -107,7 +107,7 @@ export default async function PublicCard({ params }: { params: Promise<{ slug: s
       />
 
       <p className="text-xs text-stone-400">
-        Met at GHC · card by GHC Connection Finder
+        Met at GHC · made with Notecard
       </p>
     </div>
   );

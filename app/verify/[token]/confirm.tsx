@@ -110,7 +110,7 @@ export function VerifyConfirm({ token, purpose, entityType }: { token: string; p
       <h1 className="text-xl font-semibold">{isDelete ? "Confirm deletion" : "Confirm your email"}</h1>
       <p className="text-sm text-stone-600">
         {isDelete
-          ? `This permanently deletes your ${entityType} data from GHC Connection Finder. This cannot be undone.`
+          ? `This permanently deletes your ${entityType} data from Notecard. This cannot be undone.`
           : entityType === "attendee"
             ? "Click below to verify your email and see your matches."
             : "Click below to verify your email."}

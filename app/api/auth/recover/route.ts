@@ -34,7 +34,7 @@ export async function POST(req: Request) {
       const link = `${baseUrl()}/matches/${attendee.accessToken}`;
       await sendEmail({
         to: email,
-        subject: "Your GHC Connection Finder access link",
+        subject: "Your Notecard access link",
         text: `Here is your personal access link:\n${link}\n\nFrom there you can view matches, your plan, your QR card, and set a new password under "View / edit my answers".\n\nIf you didn't request this, you can ignore this email.`,
         html: `<p>Here is your personal access link:</p><p><a href="${link}">${link}</a></p><p>From there you can view matches, your plan, your QR card, and set a new password under "View / edit my answers".</p><p>If you didn't request this, you can ignore this email.</p>`,
       });

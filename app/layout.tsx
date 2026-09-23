@@ -18,18 +18,18 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_BASE_URL ?? "https://ghcconnect.me"),
   title: {
-    default: "GHC Connection Finder - your matches & plan for Grace Hopper Celebration 2026",
-    template: "%s | GHC Connection Finder",
+    default: "Notecard - your matches & plan for Grace Hopper Celebration 2026",
+    template: "%s | Notecard",
   },
   description:
     "Find the speakers, sessions, recruiting companies, and people worth your time at GHC 26 in Anaheim (Oct 27-30). Personalized matches, a day planner, and a QR intro card. Independent community project, not affiliated with AnitaB.org.",
   manifest: "/manifest.webmanifest",
   openGraph: {
-    title: "GHC Connection Finder",
+    title: "Notecard",
     description:
       "Personalized speaker, session, company, and people matches for Grace Hopper Celebration 2026, plus a planner and QR intro card.",
     url: "/",
-    siteName: "GHC Connection Finder",
+    siteName: "Notecard",
     type: "website",
   },
 };

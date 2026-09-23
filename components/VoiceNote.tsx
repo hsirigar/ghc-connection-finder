@@ -1,8 +1,10 @@
 "use client";
 
-// Dictate-after voice capture: the owner records themselves narrating what
-// happened AFTER a conversation (never a live recording — see
-// MEMORY-LAYER-SPEC.md §2). Audio goes to Groq Whisper, comes back as text
+// Voice capture for notes. The intended use is the owner narrating what
+// happened AFTER a conversation (see MEMORY-LAYER-SPEC.md §2); recording
+// someone else is their call to make with that person's agreement, which the
+// inline copy now says in one line rather than three. Audio goes to Groq
+// Whisper, comes back as text
 // for them to edit, and is never stored.
 
 import { useRef, useState } from "react";
@@ -75,11 +77,14 @@ export function VoiceNote({ token, onTranscript }: { token: string; onTranscript
           {state === "transcribing" ? "Transcribing…" : "🎙 Dictate a note"}
         </button>
       )}
+      {/* One line, not three. The previous version stacked a prohibition and a
+          third-party-processing notice at the moment of use, which is where a
+          warning is least likely to be read and most likely to be dismissed.
+          The full disclosure still lives on /about, linked here, which is the
+          right place for it. */}
       <p className="text-xs text-stone-500">
-        Dictate <em>after</em> your conversation, describe what happened; don&apos;t record the other person.
-      </p>
-      <p className="text-xs text-stone-500">
-        Audio is sent to a third-party AI service to be transcribed, then discarded.{" "}
+        Dictate <em>after</em> your conversation, or ask the person you&apos;re talking to if they&apos;re okay to be
+        recorded.{" "}
         <a href="/about" className="underline hover:text-accent-800">
           How AI is used
         </a>

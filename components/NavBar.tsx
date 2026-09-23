@@ -27,7 +27,7 @@ export function NavBar() {
   return (
     <nav className="mx-auto max-w-5xl px-4 py-3 flex flex-wrap items-center gap-x-5 gap-y-2">
       <Link href="/" className="font-semibold text-lg text-accent-800">
-        GHC Connection Finder
+        Notecard
       </Link>
       <Link href="/directory/speakers" className={linkCls}>
         Browse directory
