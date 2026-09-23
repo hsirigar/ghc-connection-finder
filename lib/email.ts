@@ -52,6 +52,27 @@ export function verificationEmail(link: string, entityLabel: string) {
   return { subject, text, html };
 }
 
+// Re-submission of an already-registered address. The generic "confirm your
+// listing" copy is wrong here and quietly dangerous: the answers waiting
+// behind this link may have been written by someone else who merely knew the
+// address, and a recipient who clicks out of habit would apply them. So the
+// email has to say plainly that nothing has changed yet and that ignoring it
+// is the safe move.
+export function profileUpdateEmail(link: string) {
+  const subject = "Confirm changes to your GHC Connection Finder profile";
+  const intro =
+    "Someone submitted the questionnaire using this email address. Your profile has NOT changed.";
+  const body =
+    "If that was you, confirm here to apply your new answers:";
+  const warn =
+    "If it wasn't you, ignore this email. Nothing will change, your existing profile and matches are untouched, and the link expires in 10 minutes.";
+  return {
+    subject,
+    text: `${intro}\n\n${body}\n${link}\n\n${warn}`,
+    html: `<p><strong>${intro}</strong></p><p>${body}</p><p><a href="${link}">${link}</a></p><p>${warn}</p>`,
+  };
+}
+
 export function deletionEmail(link: string) {
   const subject = "Confirm deletion of your GHC Connection Finder data";
   const text = `Click to permanently delete your data from GHC Connection Finder:\n${link}\n\nThis link is valid for 10 minutes. If you didn't request this, ignore this email.`;

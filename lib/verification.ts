@@ -1,5 +1,7 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
-import { deletionEmail, sendEmail, verificationEmail } from "./email";
+import { deletionEmail, profileUpdateEmail, sendEmail, verificationEmail } from "./email";
+import { newVerificationToken } from "./tokens";
 import { track } from "./track";
 
 // Email-verification + deletion-confirmation flows (spec §6, §7). No accounts
@@ -19,20 +21,25 @@ export async function issueVerification(
   entityType: EntityType,
   entityId: string,
   email: string,
-  // Field updates applied only on confirmation (e.g. claim data): nothing
-  // user-supplied touches a listing before its email is verified.
-  payload?: Record<string, string>
+  // Field updates applied only on confirmation (e.g. claim data, or a whole
+  // re-submitted questionnaire): nothing user-supplied touches a listing
+  // before its email is verified. Values are any JSON-serializable column
+  // value, not just strings.
+  payload?: Record<string, unknown>
 ): Promise<{ link: string; delivered: boolean }> {
   // Requesting a new link invalidates all previous unused ones for this entity.
   await prisma.verificationToken.deleteMany({
     where: { entityType, entityId, purpose: "verify_email", usedAt: null },
   });
   const t = await prisma.verificationToken.create({
-    data: { entityType, entityId, email, purpose: "verify_email", payload: payload ? JSON.stringify(payload) : null },
+    data: { token: newVerificationToken(), entityType, entityId, email, purpose: "verify_email", payload: payload ? JSON.stringify(payload) : null },
   });
   const link = `${baseUrl()}/verify/${t.token}`;
   const label = entityType === "attendee" ? "attendee profile" : entityType === "speaker" ? "speaker listing" : "company listing";
-  const { delivered } = await sendEmail({ to: email, ...verificationEmail(link, label) });
+  // A payload means there are pending edits to an entry that already exists,
+  // which needs copy that makes "I didn't do this" the obvious safe path.
+  const body = payload ? profileUpdateEmail(link) : verificationEmail(link, label);
+  const { delivered } = await sendEmail({ to: email, ...body });
   if (!delivered) track("email_delivery_failed", { entityType });
   return { link, delivered };
 }
@@ -42,7 +49,7 @@ export async function issueDeletion(entityType: EntityType, entityId: string, em
     where: { entityType, entityId, purpose: "delete_data", usedAt: null },
   });
   const t = await prisma.verificationToken.create({
-    data: { entityType, entityId, email, purpose: "delete_data" },
+    data: { token: newVerificationToken(), entityType, entityId, email, purpose: "delete_data" },
   });
   const link = `${baseUrl()}/verify/${t.token}`;
   await sendEmail({ to: email, ...deletionEmail(link) });
@@ -72,35 +79,42 @@ export async function consumeToken(token: string): Promise<ConsumeResult> {
     return { ok: true, purpose: "delete_data", entityType, entityId: t.entityId, accessToken: null };
   }
 
-  // Deferred claim fields (email/LinkedIn/contact) land together with the
-  // verified flag - never before.
-  let extra: Record<string, string> = {};
+  // Deferred fields land together with the verified flag, never before. This
+  // is what stops a stranger who merely knows your email address from editing
+  // your profile: their answers sit here until you click the link in your own
+  // inbox.
+  let extra: Record<string, unknown> = {};
   try {
-    extra = t.payload ? JSON.parse(t.payload) : {};
+    extra = t.payload ? (JSON.parse(t.payload) as Record<string, unknown>) : {};
   } catch {
     extra = {};
   }
 
   let accessToken: string | null = null;
   if (entityType === "attendee") {
-    const a = await prisma.attendee.update({ where: { id: t.entityId }, data: { emailVerified: true, ...extra } }).catch(() => null);
+    const a = await prisma.attendee
+      .update({ where: { id: t.entityId }, data: { emailVerified: true, ...extra } as Prisma.AttendeeUpdateInput })
+      .catch(() => null);
     accessToken = a?.accessToken ?? null;
   } else if (entityType === "speaker") {
     // Manual moderation for every speaker identity: email verification only
     // proves inbox ownership. A claim's LinkedIn edit is parked in
     // pendingLinkedin so the public listing never changes before the
     // moderator checks it (approval applies it, see admin actions).
-    const { linkedinUrl: claimedLinkedin, ...rest } = extra;
+    const { linkedinUrl, ...rest } = extra;
+    const claimedLinkedin = typeof linkedinUrl === "string" && linkedinUrl ? linkedinUrl : null;
     const s = await prisma.speaker
       .update({
         where: { id: t.entityId },
-        data: { emailVerified: true, ...rest, ...(claimedLinkedin ? { pendingLinkedin: claimedLinkedin } : {}) },
+        data: { emailVerified: true, ...rest, ...(claimedLinkedin ? { pendingLinkedin: claimedLinkedin } : {}) } as Prisma.SpeakerUpdateInput,
       })
       .catch(() => null);
     accessToken = s?.accessToken ?? null;
     if (s && !s.approved) track("speaker_needs_review", { speakerId: s.id, source: s.source });
   } else {
-    const c = await prisma.company.update({ where: { id: t.entityId }, data: { emailVerified: true, ...extra } }).catch(() => null);
+    const c = await prisma.company
+      .update({ where: { id: t.entityId }, data: { emailVerified: true, ...extra } as Prisma.CompanyUpdateInput })
+      .catch(() => null);
     accessToken = c?.accessToken ?? null;
   }
   if (accessToken === null) return { ok: false, error: "This entry no longer exists." };
