@@ -75,6 +75,11 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
   const [chatInput, setChatInput] = useState("");
   const [chatBusy, setChatBusy] = useState(false);
   const [reload, setReload] = useState(0);
+  // Which timeline entries have their full note open. The timeline is meant
+  // to be skimmed: what happened and when. Printing every transcript inline
+  // turned a relationship into a wall of text and buried the one line that
+  // actually says what the conversation was.
+  const [openNotes, setOpenNotes] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     (async () => {
@@ -276,7 +281,7 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
         {recall ? (
           <p className="text-sm text-stone-700">{recall}</p>
         ) : (
-          <p className="text-xs text-stone-500">A memory-refresher and conversation opener, generated from your notes. Add a note first.</p>
+          <p className="text-xs text-stone-500">Generated from your notes.</p>
         )}
       </section>
 
@@ -295,10 +300,7 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
         {report ? (
           <pre className="whitespace-pre-wrap font-sans text-sm text-stone-700">{report}</pre>
         ) : (
-          <p className="text-xs text-stone-500">
-            One organized document from everything you have on them: background, what you discussed (with dates),
-            commitments, and a suggested next step.
-          </p>
+          <p className="text-xs text-stone-500">Background, what you discussed, commitments, next step.</p>
         )}
       </section>
 
@@ -306,10 +308,7 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
       <section className="rounded-xl border border-accent-200 bg-white p-4 space-y-3">
         <h2 className="font-semibold text-sm text-accent-900">💬 Ask about {contact.name.split(" ")[0]}</h2>
         {chat.length === 0 && (
-          <p className="text-xs text-stone-500">
-            Ask anything answerable from your notes: &quot;what did she ask me to do?&quot;, &quot;how long since we
-            talked?&quot;, &quot;what should I lead with next time?&quot;
-          </p>
+          <p className="text-xs text-stone-500">Answered from your notes only. &quot;What did they ask me to do?&quot;</p>
         )}
         {chat.length > 0 && (
           <div className="space-y-2 max-h-80 overflow-y-auto">
@@ -363,19 +362,41 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
                     {isLatest && <span className="ml-2 rounded-full bg-accent-100 px-2 py-0.5 text-accent-700">latest</span>}
                   </p>
                   <div className="mt-1 rounded-lg border border-stone-200 bg-white p-3">
-                    {i.structured?.summary && <p className="text-sm font-medium">{i.structured.summary}</p>}
-                    <p className="text-sm text-stone-700 mt-1">{i.rawText}</p>
-                    {i.structured?.topics && i.structured.topics.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        {i.structured.topics.map((t) => (
-                          <span key={t} className="rounded-full bg-stone-100 text-stone-600 text-xs px-2 py-0.5">
-                            {t}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    {/* The heading line. The AI summary when there is one;
+                        otherwise the note's own first line, so an entry is
+                        never blank when the AI was unavailable. */}
+                    <p className="text-sm font-medium">
+                      {i.structured?.summary || i.rawText.split("\n")[0].slice(0, 120)}
+                    </p>
+
+                    {/* Commitments stay visible: they are the only part of a
+                        note that is an obligation rather than a record. */}
                     {i.structured?.commitments && i.structured.commitments.length > 0 && (
-                      <p className="text-xs text-amber-800 mt-1">Commitments: {i.structured.commitments.join("; ")}</p>
+                      <p className="mt-1 text-xs text-amber-800">Commitments: {i.structured.commitments.join("; ")}</p>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setOpenNotes((o) => ({ ...o, [i.id]: !o[i.id] }))}
+                      aria-expanded={Boolean(openNotes[i.id])}
+                      className="mt-2 text-xs text-accent-800 underline"
+                    >
+                      {openNotes[i.id] ? "Hide note" : "Read the note"}
+                    </button>
+
+                    {openNotes[i.id] && (
+                      <div className="mt-2 border-t border-stone-200 pt-2">
+                        <p className="whitespace-pre-wrap text-sm text-stone-700">{i.rawText}</p>
+                        {i.structured?.topics && i.structured.topics.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1">
+                            {i.structured.topics.map((t) => (
+                              <span key={t} className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-600">
+                                {t}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     )}
                   </div>
                 </li>

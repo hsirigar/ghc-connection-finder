@@ -175,9 +175,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
       <div className="rounded-xl bg-accent-50 border border-accent-100 p-6">
         <h1>Your GHC matches, {firstName}</h1>
         <p className="text-sm text-stone-600 mt-1">
-          Matched from your interests: strongest first, and only what clears the match threshold (no padding).
-          <strong> Bookmark this page</strong>. This link is your private key, and matches refresh as new speakers,
-          sessions, companies, and attendees join.
+          Strongest first. <strong>Bookmark this page</strong>: the link is how you get back in.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href={`/plan/${token}`} className="inline-block rounded-lg bg-accent-700 px-4 py-2 text-sm font-medium text-white hover:bg-accent-800">
@@ -191,25 +189,24 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
 
       <MatchSection
         title="🗓 Sessions picked for you"
-        blurb="Talks and workshops matching what you said you want out of GHC. Note: most abstracts aren't published yet, so session matching currently runs on titles; it sharpens automatically as GHC publishes full descriptions."
-        emptyText="No sessions clear the bar yet. Most GHC session abstracts publish closer to the event, so check back."
+        blurb="Matched on titles until GHC publishes full abstracts."
+        emptyText="Nothing clears the bar yet. Abstracts publish closer to the event."
         cards={sessionCards}
       />
 
       <MatchSection
         title="🎤 Speakers in your field"
-        blurb="People on stage whose expertise lines up with your interests. Worth catching right after their talk."
-        emptyText="No speakers clear the bar yet. Check back as the catalog grows."
+        emptyText="Nothing clears the bar yet."
         cards={speakerCards}
       />
 
       <MatchSection
         title="🤝 Attendees with similar interests"
-        blurb="Mutual matches only: you both opted into being visible."
+        blurb="Mutual matches only."
         emptyText={
           attendee.contactVisible
-            ? "No mutual attendee matches yet. This fills in as more people join and opt into visibility."
-            : "You opted out of attendee matching. Re-submit the questionnaire with visibility on to appear here."
+            ? "No mutual matches yet."
+            : "Turn on visibility in your profile to appear here."
         }
         cards={personCards}
       />
@@ -217,8 +214,8 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
       {isStudentBranch && (
         <MatchSection
           title="🏢 Companies to visit"
-          blurb="Only companies with confirmed open roles compatible with what you're seeking, each with a prep note."
-          emptyText="No companies with confirmed roles match yet. Exhibitors appear here once they list what they're hiring for. Browse the full exhibitor directory meanwhile."
+          blurb="Only companies with confirmed open roles."
+          emptyText="No confirmed roles match yet."
           cards={companyCards}
         />
       )}

@@ -173,10 +173,7 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
           ← Back to my matches
         </Link>
         <h1 className="mt-2">My QR intro card</h1>
-        <p className="text-sm text-stone-600 mt-1">
-          Show this code to anyone you meet at GHC; scanning opens your card with exactly the links you choose to
-          share. Save it to your phone or print it on a badge insert.
-        </p>
+        <p className="text-sm text-stone-600 mt-1">Save it to your device.</p>
         <p className="text-sm text-stone-600 mt-2 rounded-lg bg-accent-50 border border-accent-100 px-3 py-2">
           Want personalized speaker, session, company, and people matches too?{" "}
           <Link href={`/me/${token}`} className="text-accent-800 underline font-medium">

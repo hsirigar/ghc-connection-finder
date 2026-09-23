@@ -35,7 +35,10 @@ export function MatchSection({
   cards,
 }: {
   title: string;
-  blurb: string;
+  // Optional, and usually absent. A heading that has to be explained is
+  // normally a heading that needs rewriting; the few blurbs left carry
+  // something the reader genuinely cannot infer from the cards.
+  blurb?: string;
   emptyText: string;
   cards: MatchCardData[];
 }) {
@@ -46,7 +49,7 @@ export function MatchSection({
     <section className="space-y-3">
       <div>
         <h2>{title}</h2>
-        <p className="text-sm text-stone-500">{blurb}</p>
+        {blurb && <p className="text-sm text-stone-500">{blurb}</p>}
       </div>
       {cards.length === 0 ? (
         <p className="text-sm text-stone-500 rounded-lg border border-dashed border-stone-300 px-4 py-3">{emptyText}</p>
