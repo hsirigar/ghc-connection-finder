@@ -8,6 +8,7 @@ export function VerifyConfirm({ token, purpose, entityType }: { token: string; p
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [speakerToken, setSpeakerToken] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   // After attendee verification, offer password creation so they can log in
   // anytime instead of depending on the emailed link.
@@ -36,6 +37,10 @@ export function VerifyConfirm({ token, purpose, entityType }: { token: string; p
         setProfileComplete(data.profileComplete !== false);
         setAccessToken(data.accessToken);
       } else if (data.purpose === "verify_email") {
+        // Speakers now have somewhere to go. Before this they verified and
+        // were handed nothing, so their access token existed but was never
+        // usable and they could not add a photo or see their own status.
+        if (data.entityType === "speaker" && data.accessToken) setSpeakerToken(data.accessToken as string);
         setDone(
           data.entityType === "speaker"
             ? "Email verified. A moderator will now do a quick identity check; your listing goes live once approved."
@@ -68,8 +73,19 @@ export function VerifyConfirm({ token, purpose, entityType }: { token: string; p
 
   if (done) {
     return (
-      <div className="mx-auto max-w-md py-12">
+      <div className="mx-auto max-w-md py-12 space-y-4">
         <Notice kind="success">{done}</Notice>
+        {speakerToken && (
+          <div className="space-y-2 rounded-xl border border-stone-200 bg-white p-4">
+            <p className="text-sm text-stone-700">
+              Your speaker page is where you can add a photo and check whether your listing is live. Bookmark it: this
+              link is how you get back in.
+            </p>
+            <a href={`/speaker/${speakerToken}`} className="inline-block text-sm text-accent-800 underline">
+              Open my speaker page →
+            </a>
+          </div>
+        )}
       </div>
     );
   }

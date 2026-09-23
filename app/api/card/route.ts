@@ -36,6 +36,7 @@ export async function GET(req: Request) {
     name: me.name,
     linkedinUrl: me.linkedinUrl,
     photoFileId: me.photoFileId,
+    photoInDirectory: me.photoInDirectory,
     items: JSON.parse(me.cardItems),
     docsViews,
     docsLastViewed: lastView ? lastView.createdAt.toISOString().slice(0, 10) : null,

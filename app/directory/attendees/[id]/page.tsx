@@ -9,7 +9,7 @@ import { use, useEffect, useState } from "react";
 import { AddToPlan, getStoredToken } from "@/components/planner";
 import { MetButton } from "@/components/MetButton";
 
-type PublicAttendee = { id: string; name: string; linkedinUrl: string; roleType: string | null };
+type PublicAttendee = { id: string; name: string; linkedinUrl: string; roleType: string | null; photoUrl?: string | null };
 
 export default function AttendeeDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);

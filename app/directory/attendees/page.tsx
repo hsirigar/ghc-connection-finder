@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { FilterableDirectory, type DirectoryCard } from "@/components/FilterableDirectory";
 import { getStoredToken } from "@/components/planner";
 
-type PublicAttendee = { id: string; name: string; linkedinUrl: string; roleType: string | null };
+type PublicAttendee = { id: string; name: string; linkedinUrl: string; roleType: string | null; photoUrl?: string | null };
 
 export default function AttendeesDirectory() {
   const [state, setState] = useState<"loading" | "unauthed" | "ok">("loading");
@@ -54,6 +54,7 @@ export default function AttendeesDirectory() {
     id: a.id,
     href: `/directory/attendees/${a.id}`,
     title: a.name,
+    photoUrl: a.photoUrl ?? null,
     subtitle: a.roleType?.replace(/_/g, " ") ?? "",
     tags: [],
     links: [{ label: "LinkedIn", href: a.linkedinUrl }],

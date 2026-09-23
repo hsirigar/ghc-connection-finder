@@ -19,18 +19,31 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const f = await prisma.storedFile.findUnique({ where: { id } });
   if (!f) return jsonError(404, "Not found");
 
-  const isPhoto = f.purpose === "photo";
+  // A photo is public because the QR card is meant to be shown to strangers.
+  // One exception: a speaker's photo that is still awaiting moderation is not
+  // on any public listing yet, so it should not be fetchable by id either.
+  // It becomes public at the moment a moderator approves it.
+  let isPhoto = f.purpose === "photo";
+  if (isPhoto && f.speakerId) {
+    const owner = await prisma.speaker.findUnique({ where: { id: f.speakerId }, select: { photoFileId: true } });
+    if (owner?.photoFileId !== f.id) isPhoto = false;
+  }
+
   if (!isPhoto) {
     const url = new URL(req.url);
     const token = url.searchParams.get("token");
     const docsSlug = url.searchParams.get("c");
 
     let allowed = false;
-    if (token) {
+    if (token && f.attendeeId) {
       const owner = await prisma.attendee.findUnique({ where: { accessToken: token }, select: { id: true } });
       allowed = owner?.id === f.attendeeId;
     }
-    if (!allowed && docsSlug) allowed = await docsCardAllowsFile(f.attendeeId, id, docsSlug);
+    if (!allowed && token && f.speakerId) {
+      const owner = await prisma.speaker.findUnique({ where: { accessToken: token }, select: { id: true } });
+      allowed = owner?.id === f.speakerId;
+    }
+    if (!allowed && docsSlug && f.attendeeId) allowed = await docsCardAllowsFile(f.attendeeId, id, docsSlug);
     if (!allowed) return jsonError(404, "Not found");
   }
 

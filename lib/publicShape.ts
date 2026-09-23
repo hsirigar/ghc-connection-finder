@@ -17,6 +17,12 @@ export function publicAttendee(a: Attendee) {
     name: a.name,
     linkedinUrl: a.linkedinUrl,
     roleType: a.roleType,
+    // Only when they opted in. A photo exists on most accounts because it
+    // rides the QR card, which is handed to one person at a time; appearing
+    // in the directory and in other people's match results is a wider
+    // audience and therefore a separate choice. The photo is never an input
+    // to matching, only something rendered next to a result.
+    photoUrl: a.photoInDirectory && a.photoFileId ? `/api/files/${a.photoFileId}` : null,
   };
 }
 
@@ -41,6 +47,9 @@ export function publicSpeaker(sp: Speaker & { sessions?: Session[] }) {
     title: sp.title,
     company: sp.company,
     linkedinUrl: sp.linkedinUrl,
+    // Approved photos only: pendingPhotoFileId is deliberately not read here,
+    // so an unreviewed upload can never reach a public listing.
+    photoUrl: sp.photoFileId ? `/api/files/${sp.photoFileId}` : null,
     sessions: (sp.sessions ?? []).map(publicSession),
   };
 }

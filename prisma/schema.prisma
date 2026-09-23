@@ -76,6 +76,11 @@ model Attendee {
   // the recruiter who opens it next week, and one tap kills it if it leaks.
   docsCardSlug String @unique @map("docs_card_slug")
   photoFileId String? @map("photo_file_id")
+  // The card photo is uploaded for the QR card, which you hand to someone
+  // deliberately. Showing the same face in the directory and in match results
+  // is a separate decision, so it is a separate, opt-in flag rather than
+  // something that happens the moment a photo exists.
+  photoInDirectory Boolean @default(false) @map("photo_in_directory")
   cardItems   String  @default("[]") @map("card_items")
 
   // Follow-up reminder emails. This is the only mail the app sends that the
@@ -164,7 +169,11 @@ model FollowUp {
 // storage account; revisit if usage outgrows the Neon free tier.
 model StoredFile {
   id         String   @id @default(cuid())
-  attendeeId String   @map("attendee_id")
+  // Exactly one owner. Attendees upload photos and documents; speakers upload
+  // a headshot when they claim a listing. Both nullable so the row can belong
+  // to either, and both cascade so deleting an account takes its files.
+  attendeeId String?  @map("attendee_id")
+  speakerId  String?  @map("speaker_id")
   name       String
   mimeType   String   @map("mime_type")
   // "photo" files ride on the public QR card and are served publicly.
@@ -174,7 +183,8 @@ model StoredFile {
   bytes      Bytes
   createdAt  DateTime @default(now()) @map("created_at")
 
-  attendee Attendee @relation(fields: [attendeeId], references: [id], onDelete: Cascade)
+  attendee Attendee? @relation(fields: [attendeeId], references: [id], onDelete: Cascade)
+  speaker  Speaker?  @relation(fields: [speakerId], references: [id], onDelete: Cascade)
 }
 
 // A time-boxed, use-capped release of the card items the owner marked
@@ -223,6 +233,11 @@ model Speaker {
   // A claim's LinkedIn edit is held here until the moderator approves it,
   // so unreviewed claims can never change what the public sees.
   pendingLinkedin String?  @map("pending_linkedin")
+  photoFileId     String?  @map("photo_file_id")
+  // Uploaded at claim time, shown only once a moderator approves it. Same
+  // reasoning as pendingLinkedin: nothing a claimant supplies touches a
+  // public listing before a human has looked at it.
+  pendingPhotoFileId String? @map("pending_photo_file_id")
   source          String   @default("self_added") // manual_entry | self_added | scraped
   accessToken     String   @unique @map("access_token")
   embedding       Bytes? // aggregate of all sessions + profile (speaker-level matching, spec §12)
@@ -230,6 +245,7 @@ model Speaker {
   createdAt       DateTime @default(now()) @map("created_at")
 
   sessions Session[]
+  files    StoredFile[]
 }
 
 // A private planner item: a session to attend, a person to meet, a company

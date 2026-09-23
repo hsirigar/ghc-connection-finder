@@ -7,6 +7,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { inputClass } from "@/components/forms";
+import { Avatar } from "@/components/Avatar";
 
 export type DirectoryCard = {
   id: string;
@@ -14,6 +15,8 @@ export type DirectoryCard = {
   href: string;
   title: string;
   subtitle?: string;
+  /** Shown beside the name when the person chose to publish a photo. */
+  photoUrl?: string | null;
   body?: string;
   tags: string[];
   links: { label: string; href: string }[];
@@ -70,9 +73,12 @@ export function FilterableDirectory({ cards, searchPlaceholder }: { cards: Direc
             className="block rounded-xl border border-stone-200 bg-white p-4 hover:border-accent-400 transition"
           >
             <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="font-medium text-accent-900">{c.title}</p>
-                {c.subtitle && <p className="text-xs text-stone-500">{c.subtitle}</p>}
+              <div className="flex items-start gap-3">
+                {c.photoUrl !== undefined && <Avatar name={c.title} photoUrl={c.photoUrl} size={40} />}
+                <div>
+                  <p className="font-medium text-accent-900">{c.title}</p>
+                  {c.subtitle && <p className="text-xs text-stone-500">{c.subtitle}</p>}
+                </div>
               </div>
               {c.badge && <span className="shrink-0 rounded-full bg-stone-100 text-stone-600 text-xs px-2 py-0.5">{c.badge}</span>}
             </div>

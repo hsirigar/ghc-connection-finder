@@ -6,12 +6,16 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AddToPlan } from "@/components/planner";
+import { Avatar } from "@/components/Avatar";
 
 const PREVIEW_COUNT = 6;
 
 export type MatchCardData = {
   id: string;
   href?: string;
+  // Present only for people who chose to show a face. Purely decorative:
+  // ranking never sees it.
+  photoUrl?: string | null;
   percent: number;
   title: string;
   subtitle?: string;
@@ -71,9 +75,12 @@ function MatchCard({ card: c }: { card: MatchCardData }) {
   const inner = (
     <>
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="font-medium text-accent-900">{c.title}</p>
-          {c.subtitle && <p className="text-xs text-stone-500">{c.subtitle}</p>}
+        <div className="flex items-start gap-3">
+          {c.photoUrl !== undefined && <Avatar name={c.title} photoUrl={c.photoUrl} size={40} />}
+          <div>
+            <p className="font-medium text-accent-900">{c.title}</p>
+            {c.subtitle && <p className="text-xs text-stone-500">{c.subtitle}</p>}
+          </div>
         </div>
         <span className="shrink-0 rounded-full bg-accent-100 text-accent-800 text-xs font-semibold px-2.5 py-1">
           {c.percent}% match

@@ -12,6 +12,7 @@ import { Field, Notice, SubmitButton, TextInput } from "@/components/forms";
 import { CardItemIcon } from "@/components/CardIcons";
 import { CARD_PRESETS, itemVisibility, VISIBILITY_LABELS, type CardItem, type CardVisibility } from "@/lib/cardPresets";
 import { ShareExtras } from "@/components/ShareExtras";
+import { downscaleImage } from "@/lib/downscale";
 import { TokenSaver } from "@/components/planner";
 
 type AddMode = null | "choose" | "preset" | "other" | "document";
@@ -26,6 +27,7 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
   const [name, setName] = useState("");
   const [linkedinUrl, setLinkedinUrl] = useState("");
   const [photoFileId, setPhotoFileId] = useState<string | null>(null);
+  const [photoInDirectory, setPhotoInDirectory] = useState(false);
   const [items, setItems] = useState<CardItem[]>([]);
   const [qr, setQr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,6 +54,7 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
       setName(d.name);
       setLinkedinUrl(d.linkedinUrl);
       setPhotoFileId(d.photoFileId);
+      setPhotoInDirectory(Boolean(d.photoInDirectory));
       setItems(d.items);
       setState("ok");
     })();
@@ -124,14 +127,32 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
   async function uploadPhoto(file: File) {
     setBusy(true);
     setMsg(null);
+    // Shrink before sending: a phone photo is several megabytes and is drawn
+    // here at 96px and in the directory at 40px.
+    const small = await downscaleImage(file);
     const fd = new FormData();
     fd.set("purpose", "photo");
-    fd.set("file", file);
+    fd.set("file", small);
     const res = await fetch(`/api/card/upload?token=${encodeURIComponent(token)}`, { method: "POST", body: fd });
     const d = await res.json();
     setBusy(false);
     if (res.ok) setPhotoFileId(d.fileId);
     else setMsg({ ok: false, text: d.error });
+  }
+
+  async function savePhotoVisibility(next: boolean) {
+    setPhotoInDirectory(next);
+    const res = await fetch(`/api/card/photo-visibility?token=${encodeURIComponent(token)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ photoInDirectory: next }),
+    });
+    if (!res.ok) {
+      // Put the switch back rather than leaving the UI claiming something
+      // that is not true on the server.
+      setPhotoInDirectory(!next);
+      setMsg({ ok: false, text: "Couldn't save that setting. Please try again." });
+    }
   }
 
   if (state === "loading") return <p className="text-sm text-stone-500 text-center py-12">Loading your card…</p>;
@@ -183,7 +204,7 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
         </div>
 
         <div className="rounded-xl border border-stone-200 bg-white p-5 space-y-3">
-          <p className="text-sm font-medium">Photo on your card</p>
+          <p className="text-sm font-medium">Your photo</p>
           {photoFileId ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={`/api/files/${photoFileId}`} alt={name} className="h-24 w-24 rounded-full object-cover border-2 border-accent-200" />
@@ -200,6 +221,28 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
               className="block mt-1 text-xs"
               onChange={(e) => e.target.files?.[0] && uploadPhoto(e.target.files[0])}
             />
+          </label>
+
+          {/* One photo, two places. It always appears on your own QR card,
+              which you hand to one person at a time. Appearing beside your
+              name in the directory and in other people's matches reaches a
+              far wider audience, so that stays a separate, explicit choice. */}
+          <label className="flex items-start gap-2 border-t border-stone-200 pt-3 text-sm">
+            <input
+              type="checkbox"
+              checked={photoInDirectory}
+              disabled={!photoFileId}
+              onChange={(e) => savePhotoVisibility(e.target.checked)}
+              className="mt-0.5"
+            />
+            <span>
+              Also show it in the attendee directory and next to my name in matches
+              <span className="block text-xs text-stone-500">
+                {photoFileId
+                  ? "Your photo is never used for matching, only shown."
+                  : "Upload a photo first."}
+              </span>
+            </span>
           </label>
         </div>
       </div>

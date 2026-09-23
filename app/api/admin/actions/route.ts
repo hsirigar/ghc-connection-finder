@@ -59,6 +59,10 @@ export async function POST(req: Request) {
         data: {
           approved: true,
           ...(sp.pendingLinkedin ? { linkedinUrl: sp.pendingLinkedin, pendingLinkedin: null } : {}),
+          // A claimed headshot goes live on the same approval as the rest of
+          // the claim, never before: the moderator is already looking at this
+          // person's identity, and a photo is part of that.
+          ...(sp.pendingPhotoFileId ? { photoFileId: sp.pendingPhotoFileId, pendingPhotoFileId: null } : {}),
         },
       });
     }
