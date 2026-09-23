@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AttendingLink } from "@/components/AttendingLink";
 
 // Landing page: three entry points (spec §2) + directory access (spec §11).
 export default function Home() {
@@ -20,15 +21,12 @@ export default function Home() {
       </section>
 
       <section className="grid gap-4 sm:grid-cols-3">
-        <Link
-          href="/attend"
-          className="rounded-lg border border-accent-300 bg-accent-50 p-6 transition-colors hover:border-accent-600"
-        >
+        <AttendingLink className="rounded-lg border border-accent-300 bg-accent-50 p-6 transition-colors hover:border-accent-600">
           <h2 className="mb-1">I&apos;m attending</h2>
           <p className="text-sm text-stone-600">
             Tell us your goals and interests; get matched to sessions, companies, and people.
           </p>
-        </Link>
+        </AttendingLink>
         <Link
           href="/speak"
           className="rounded-lg border border-stone-200 bg-white p-6 transition-colors hover:border-accent-500"
