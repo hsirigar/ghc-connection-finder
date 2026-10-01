@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { TOKEN_TTL_MS } from "@/lib/verification";
+import { tokenTtlMs, ttlLabel } from "@/lib/verification";
 import { VerifyConfirm } from "./confirm";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
   const { token } = await params;
   const t = await prisma.verificationToken.findUnique({ where: { token } });
   // eslint-disable-next-line react-hooks/purity -- server component rendered per request; expiry check is intentional
-  const expired = t && !t.usedAt && Date.now() - t.createdAt.getTime() > TOKEN_TTL_MS;
+  const expired = t && !t.usedAt && Date.now() - t.createdAt.getTime() > tokenTtlMs(t);
 
   if (!t || t.usedAt || expired) {
     return (
@@ -24,7 +24,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
             ? "This link doesn't exist, was replaced by a newer one, or was mistyped."
             : t.usedAt
               ? "This confirmation link was already used."
-              : "Links are valid for 10 minutes. Request a fresh one and click it right away."}
+              : `This link was valid for ${ttlLabel(tokenTtlMs(t))}. Use the links below to get a fresh one.`}
         </p>
         <p className="text-sm">
           <Link href="/login" className="text-accent-800 underline">

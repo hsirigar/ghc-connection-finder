@@ -9,9 +9,26 @@ import { track } from "./track";
 
 export type EntityType = "attendee" | "speaker" | "company";
 
-// Links are valid for 10 minutes, single-use, and issuing a new one kills
-// any previous unused link for the same entity+purpose.
+// Links are single-use, and issuing a new one kills any previous unused link
+// for the same entity+purpose. Lifetime depends on what the link can do:
+//  - First-time confirmation of a new, unverified entry (no payload): 24 hours.
+//    It can only activate a profile the clicker just created, and ten minutes
+//    lost real signups: people sign up on a laptop and open the mail later on
+//    a phone, or find it in spam a day on.
+//  - Anything that changes an existing entry (payload: re-submitted answers,
+//    speaker/company claims) or deletes data: 10 minutes. These can be
+//    started by a stranger who knows the address (SECURITY.md #25), so the
+//    window for a habitual click stays short.
 export const TOKEN_TTL_MS = 10 * 60 * 1000;
+export const SIGNUP_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+
+export function tokenTtlMs(t: { purpose: string; payload: string | null }): number {
+  return t.purpose === "verify_email" && !t.payload ? SIGNUP_TOKEN_TTL_MS : TOKEN_TTL_MS;
+}
+
+export function ttlLabel(ms: number): string {
+  return ms >= 60 * 60 * 1000 ? `${ms / (60 * 60 * 1000)} hours` : `${ms / 60000} minutes`;
+}
 
 export function baseUrl(): string {
   return process.env.APP_BASE_URL?.replace(/\/$/, "") || "http://localhost:3000";
@@ -65,8 +82,9 @@ export async function consumeToken(token: string): Promise<ConsumeResult> {
   const t = await prisma.verificationToken.findUnique({ where: { token } });
   if (!t) return { ok: false, error: "This link is invalid." };
   if (t.usedAt) return { ok: false, error: "This link was already used." };
-  if (Date.now() - t.createdAt.getTime() > TOKEN_TTL_MS)
-    return { ok: false, error: "This link has expired (links are valid for 10 minutes). Please request a new one." };
+  const ttl = tokenTtlMs(t);
+  if (Date.now() - t.createdAt.getTime() > ttl)
+    return { ok: false, error: `This link has expired (it was valid for ${ttlLabel(ttl)}). Please request a new one.` };
 
   await prisma.verificationToken.update({ where: { token }, data: { usedAt: new Date() } });
   const entityType = t.entityType as EntityType;

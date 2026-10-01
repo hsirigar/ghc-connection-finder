@@ -54,8 +54,8 @@ export async function sendEmail({ to, subject, html, text, headers }: SendArgs):
 
 export function verificationEmail(link: string, entityLabel: string) {
   const subject = "Confirm your Notecard listing";
-  const text = `Confirm your ${entityLabel} on Notecard:\n${link}\n\nThis link is valid for 10 minutes and can be used once. If you didn't request this, ignore this email.`;
-  const html = `<p>Confirm your ${entityLabel} on Notecard:</p><p><a href="${link}">${link}</a></p><p>This link is valid for 10 minutes and can be used once. If you didn't request this, ignore this email.</p>`;
+  const text = `Confirm your ${entityLabel} on Notecard:\n${link}\n\nThis link is valid for 24 hours and can be used once. If you didn't request this, ignore this email.`;
+  const html = `<p>Confirm your ${entityLabel} on Notecard:</p><p><a href="${link}">${link}</a></p><p>This link is valid for 24 hours and can be used once. If you didn't request this, ignore this email.</p>`;
   return { subject, text, html };
 }
 
