@@ -21,7 +21,12 @@ import { fromJson, toJson } from "./serialize";
 
 const RF_URL = "https://events.rainfocus.com/api/search";
 const RF_PROFILE = () => process.env.GHC_RF_PROFILE_ID || "Xh5jjihi5L8EwEEjIplZkG9RmEmsmPEk";
-const RF_WIDGET = () => process.env.GHC_RF_WIDGET_ID || "nZeaLE1j83n6gXiMHiTabDVB3jCLgG0P";
+// Widget of ghc.anitab.org/speakers. In late September AnitaB emptied the
+// original /session-catalog widget (nZeaLE1j83n6gXiMHiTabDVB3jCLgG0P: 3
+// sessions, 0 speakers) and published the full program, with abstracts,
+// times and rooms, through this one. If the sync goes empty again, check
+// which widgetId the GHC pages embed now before suspecting the API.
+const RF_WIDGET = () => process.env.GHC_RF_WIDGET_ID || "n9bjUewMR3w6rSHvUvovx1Je6staEtEi";
 // The widget is already scoped to one event, but items are dropped unless
 // their eventId matches this too - belt-and-braces against ever mixing in a
 // previous year's data. GHC 26's eventId is "176350022475100ghc26".
