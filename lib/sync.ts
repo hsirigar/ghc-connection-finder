@@ -383,6 +383,7 @@ export async function runGhcSync(): Promise<SyncResult> {
   const counters = { createdSpeakers: 0 };
   let createdSessions = 0;
   let updatedSessions = 0;
+  let contentChangedSessions = 0; // subset of updatedSessions that affects matching
   let createdCompanies = 0;
   const staleSpeakerIds = new Set<string>(); // speakers whose aggregate embedding must be redone
 
@@ -438,17 +439,39 @@ export async function runGhcSync(): Promise<SyncResult> {
       topics: toJson(sessionTopics(rf)),
       sessionTime: sessionTimeString(rf),
       sessionLocation: rf.times?.[0]?.room ?? null,
-      embedding: null, // content may have changed -> recompute lazily
     };
 
     const existingSession = await prisma.session.findUnique({ where: { externalId: `rf-${rf.sessionID}` } });
     if (existingSession) {
-      await prisma.session.update({ where: { id: existingSession.id }, data: sessionData });
-      updatedSessions++;
-      staleSpeakerIds.add(existingSession.speakerId);
+      // Only drop the embedding when text the embedding is built from changed.
+      // Nulling it on every update made each sync re-embed the whole program
+      // (~450 sessions plus their speakers) in one go, which is more than the
+      // 512 MB web instance holds next to the server: the October 3 resync
+      // was killed for exceeding its memory limit. Time and room changes do
+      // not touch matching, so they no longer cost a re-embed or a recompute.
+      const contentChanged =
+        existingSession.sessionTitle !== sessionData.sessionTitle ||
+        existingSession.sessionType !== sessionData.sessionType ||
+        existingSession.sessionAbstract !== sessionData.sessionAbstract ||
+        existingSession.track !== sessionData.track ||
+        existingSession.topics !== sessionData.topics;
+      const scheduleChanged =
+        existingSession.sessionTime !== sessionData.sessionTime ||
+        existingSession.sessionLocation !== sessionData.sessionLocation;
+      if (contentChanged || scheduleChanged) {
+        await prisma.session.update({
+          where: { id: existingSession.id },
+          data: { ...sessionData, ...(contentChanged ? { embedding: null } : {}) },
+        });
+        updatedSessions++;
+      }
+      if (contentChanged) {
+        contentChangedSessions++;
+        staleSpeakerIds.add(existingSession.speakerId);
+      }
     } else if (primarySpeakerDbId) {
       await prisma.session.create({
-        data: { ...sessionData, externalId: `rf-${rf.sessionID}`, speakerId: primarySpeakerDbId },
+        data: { ...sessionData, embedding: null, externalId: `rf-${rf.sessionID}`, speakerId: primarySpeakerDbId },
       });
       createdSessions++;
       staleSpeakerIds.add(primarySpeakerDbId);
@@ -512,7 +535,7 @@ export async function runGhcSync(): Promise<SyncResult> {
     await prisma.speaker.updateMany({ where: { id: { in: [...staleSpeakerIds] } }, data: { embedding: null } });
   }
   await ensureCatalogEmbeddings();
-  const changed = counters.createdSpeakers + createdSessions + updatedSessions + createdCompanies > 0;
+  const changed = counters.createdSpeakers + createdSessions + contentChangedSessions + createdCompanies > 0;
   const attendees = changed ? await recomputeAllMatches() : 0;
 
   // Blocking anomalies (empty/collapsed feeds) mean part of the catalog did
