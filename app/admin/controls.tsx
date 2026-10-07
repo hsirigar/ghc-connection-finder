@@ -72,7 +72,7 @@ export function AdminRowActions({
     setBusy(true);
     const msg = await callAction(adminToken, { action, entityType, entityId, ...(value !== undefined ? { value } : {}) });
     setBusy(false);
-    if (msg.startsWith("Error")) alert(msg);
+    if (msg.startsWith("Error") || msg.includes("NOT delivered")) alert(msg);
     router.refresh();
   }
 

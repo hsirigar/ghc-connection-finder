@@ -4,6 +4,8 @@ import { prisma } from "@/lib/db";
 import { jsonError, requireAdmin } from "@/lib/api";
 import { recomputeAllMatches } from "@/lib/matching";
 import { runGhcSync } from "@/lib/sync";
+import { sendEmail, speakerApprovedEmail } from "@/lib/email";
+import { baseUrl } from "@/lib/verification";
 
 const schema = z.object({
   action: z.enum(["flag", "unflag", "delete", "verify", "approve", "set_linkedin", "recompute_matches", "run_sync"]),
@@ -45,6 +47,7 @@ export async function POST(req: Request) {
     delete: (args: { where: { id: string } }) => Promise<unknown>;
   };
 
+  let note = "";
   try {
     if (action === "flag") await t.update({ where: { id: entityId }, data: { flagged: true } });
     if (action === "unflag") await t.update({ where: { id: entityId }, data: { flagged: false } });
@@ -65,6 +68,18 @@ export async function POST(req: Request) {
           ...(sp.pendingPhotoFileId ? { photoFileId: sp.pendingPhotoFileId, pendingPhotoFileId: null } : {}),
         },
       });
+      // Tell the speaker, but only on the first approval (re-approving to
+      // release a later claim edit shouldn't re-announce) and only to an
+      // inbox they've proven they own. A failed send never undoes approval.
+      if (!sp.approved && sp.emailVerified && sp.realEmail) {
+        const mail = speakerApprovedEmail(
+          sp.name,
+          `${baseUrl()}/speaker/${sp.accessToken}`,
+          `${baseUrl()}/directory/speakers/${sp.id}`
+        );
+        const { delivered } = await sendEmail({ to: sp.realEmail, ...mail });
+        note = delivered ? " Speaker emailed." : " Approval email NOT delivered (check Resend).";
+      }
     }
     // Moderator manually curates a speaker's LinkedIn (e.g. looked it up
     // themselves for a scraped listing). Empty value clears it.
@@ -88,5 +103,5 @@ export async function POST(req: Request) {
   } catch {
     return jsonError(404, "Entity not found");
   }
-  return NextResponse.json({ ok: true, message: `${action} applied.` });
+  return NextResponse.json({ ok: true, message: `${action} applied.${note}` });
 }

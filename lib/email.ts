@@ -155,3 +155,15 @@ export function deletionEmail(link: string) {
   const html = `<p>Click to permanently delete your data from Notecard:</p><p><a href="${link}">${link}</a></p><p>This link is valid for 10 minutes. If you didn't request this, ignore this email.</p>`;
   return { subject, text, html };
 }
+
+// Sent once, when a moderator first approves a speaker's identity. Until now
+// the only way to learn the listing had gone live was to revisit the private
+// speaker page, which nobody does.
+export function speakerApprovedEmail(name: string, speakerUrl: string, directoryUrl: string) {
+  const first = name.split(" ")[0] || "there";
+  const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const subject = "Your Notecard speaker listing is live";
+  const text = `Hi ${first},\n\nA moderator has approved your speaker listing. It now appears in the speaker directory, and any LinkedIn or photo you submitted is showing.\n\nSee it: ${directoryUrl}\nManage your listing: ${speakerUrl}\n\nKeep the second link private, it is how you edit your listing.`;
+  const html = `<p>Hi ${esc(first)},</p><p>A moderator has approved your speaker listing. It now appears in the speaker directory, and any LinkedIn or photo you submitted is showing.</p><p><a href="${directoryUrl}">See your listing</a></p><p><a href="${speakerUrl}">Manage your listing</a></p><p style="font-size:12px;color:#777">Keep the manage link private, it is how you edit your listing.</p>`;
+  return { subject, text, html };
+}
