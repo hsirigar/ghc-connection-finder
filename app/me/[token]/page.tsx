@@ -1,21 +1,30 @@
 "use client";
 
-// "My profile": view and edit the full questionnaire (shared component with
-// signup), import from a LinkedIn PDF, and manage the account password.
-// Private to the owner via their access token; saving recomputes matches.
+// "My profile": who you are, a little context for the AI follow-up drafts and
+// the people sort, the login password, and account deletion. Private to the
+// owner via their access token. Replaced the GHC matching questionnaire when
+// the app went general (devlog Phase 45).
 
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
-import { Field, Notice, SubmitButton, TextInput } from "@/components/forms";
-import { AttendeeQuestionnaire, type QuestionnaireInitial, type QuestionnairePayload } from "@/components/AttendeeQuestionnaire";
+import { Field, Notice, SubmitButton, TagInput, TextArea, TextInput } from "@/components/forms";
+import { DeleteMyProfile } from "@/components/DeleteMyProfile";
+import { TokenSaver } from "@/components/planner";
+
+type Profile = {
+  name: string;
+  linkedinUrl: string;
+  organization: string;
+  freeTextGoal: string;
+  topicsOfInterest: string[];
+  skillsToHighlight: string[];
+};
 
 export default function MyProfilePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const [loaded, setLoaded] = useState<"loading" | "ok" | "notfound">("loading");
-  const [initial, setInitial] = useState<QuestionnaireInitial>({});
+  const [initial, setInitial] = useState<Profile | null>(null);
   const [formKey, setFormKey] = useState(0); // bump to remount the form with fresh initial (PDF import)
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfMsg, setPdfMsg] = useState<string | null>(null);
 
@@ -26,8 +35,7 @@ export default function MyProfilePage({ params }: { params: Promise<{ token: str
         setLoaded("notfound");
         return;
       }
-      const d = await res.json();
-      setInitial(d);
+      setInitial(await res.json());
       setFormKey((k) => k + 1);
       setLoaded("ok");
     })();
@@ -47,37 +55,20 @@ export default function MyProfilePage({ params }: { params: Promise<{ token: str
     }
     const s = d.suggestions as { topicsOfInterest: string[]; skillsToHighlight: string[]; freeTextGoal: string };
     const merge = (cur: string[] = [], add: string[] = []) => [...new Set([...cur, ...add.map((x) => x.trim()).filter(Boolean)])];
-    setInitial((prev) => ({
-      ...prev,
-      topicsOfInterest: merge(prev.topicsOfInterest, s.topicsOfInterest),
-      skillsToHighlight: merge(prev.skillsToHighlight, s.skillsToHighlight),
-      freeTextGoal: prev.freeTextGoal?.trim() ? prev.freeTextGoal : (s.freeTextGoal ?? ""),
-    }));
+    setInitial((prev) =>
+      prev && {
+        ...prev,
+        topicsOfInterest: merge(prev.topicsOfInterest, s.topicsOfInterest),
+        skillsToHighlight: merge(prev.skillsToHighlight, s.skillsToHighlight),
+        freeTextGoal: prev.freeTextGoal.trim() ? prev.freeTextGoal : (s.freeTextGoal ?? ""),
+      }
+    );
     setFormKey((k) => k + 1);
-    setPdfMsg("Imported. Review below and save when it looks right. (Heads up: the import refreshed the form.)");
-  }
-
-  async function submit(payload: QuestionnairePayload) {
-    setBusy(true);
-    setResult(null);
-    try {
-      const res = await fetch(`/api/me?token=${encodeURIComponent(token)}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      setResult(res.ok ? { ok: true, message: data.message } : { ok: false, message: data.error ?? "Something went wrong." });
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch {
-      setResult({ ok: false, message: "Network error. Please try again." });
-    } finally {
-      setBusy(false);
-    }
+    setPdfMsg("Imported. Review below and save when it looks right.");
   }
 
   if (loaded === "loading") return <p className="text-sm text-stone-500 text-center py-12">Loading your profile…</p>;
-  if (loaded === "notfound")
+  if (loaded === "notfound" || !initial)
     return (
       <div className="mx-auto max-w-md text-center py-12 space-y-2">
         <h1>Page not found</h1>
@@ -87,18 +78,21 @@ export default function MyProfilePage({ params }: { params: Promise<{ token: str
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
+      <TokenSaver token={token} />
       <div>
-        <Link href={`/matches/${token}`} className="text-sm text-accent-800 underline">
-          ← Back to my matches
+        <Link href={`/people/${token}`} className="text-sm text-accent-800 underline">
+          ← Back to my people
         </Link>
         <h1 className="mt-2">My profile</h1>
         <p className="text-sm text-stone-600 mt-1">
-          Private to you; other attendees never see these (except the two fields marked as shared). Save and your
-          matches recompute immediately.
+          Private to you. What you are working toward helps draft your follow-up messages and decide who to follow up
+          with first. What people see when they scan you is set on{" "}
+          <Link href={`/me/${token}/card`} className="text-accent-800 underline">
+            your QR card
+          </Link>
+          .
         </p>
       </div>
-
-      {result && <Notice kind={result.ok ? "success" : "error"}>{result.message}</Notice>}
 
       <div className="rounded-xl border border-accent-200 bg-accent-50/60 p-4 space-y-2">
         <p className="text-sm font-medium text-accent-900">Fill this from your LinkedIn</p>
@@ -115,17 +109,65 @@ export default function MyProfilePage({ params }: { params: Promise<{ token: str
         </div>
       </div>
 
-      <AttendeeQuestionnaire
-        key={formKey}
-        askEmail={false}
-        initial={initial}
-        busy={busy}
-        submitLabel="Save & refresh my matches"
-        onSubmit={submit}
-      />
+      <ProfileForm key={formKey} token={token} initial={initial} />
 
       <PasswordSection token={token} />
+
+      <div className="border-t border-stone-200 pt-6 text-sm">
+        <DeleteMyProfile token={token} />
+      </div>
     </div>
+  );
+}
+
+function ProfileForm({ token, initial }: { token: string; initial: Profile }) {
+  const [p, setP] = useState<Profile>(initial);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setP((cur) => ({ ...cur, [k]: v }));
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setResult(null);
+    try {
+      const res = await fetch(`/api/me?token=${encodeURIComponent(token)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(p),
+      });
+      const data = await res.json();
+      setResult(res.ok ? { ok: true, message: data.message } : { ok: false, message: data.error ?? "Something went wrong." });
+    } catch {
+      setResult({ ok: false, message: "Network error. Please try again." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-5">
+      <Field label="Name" required>
+        <TextInput value={p.name} onChange={(e) => set("name", e.target.value)} required maxLength={120} />
+      </Field>
+      <Field label="LinkedIn URL" required>
+        <TextInput value={p.linkedinUrl} onChange={(e) => set("linkedinUrl", e.target.value)} required placeholder="https://linkedin.com/in/you" />
+      </Field>
+      <Field label="School or company" hint="Optional.">
+        <TextInput value={p.organization} onChange={(e) => set("organization", e.target.value)} maxLength={160} />
+      </Field>
+      <Field label="What you're working toward" hint="Optional. e.g. a new-grad ML role, research collaborators, hiring two engineers.">
+        <TextArea value={p.freeTextGoal} onChange={(e) => set("freeTextGoal", e.target.value)} maxLength={2000} />
+      </Field>
+      <Field label="Topics you care about" hint="Optional, comma-separated.">
+        <TagInput value={p.topicsOfInterest} onChange={(v) => set("topicsOfInterest", v)} />
+      </Field>
+      <Field label="Skills to highlight" hint="Optional, comma-separated.">
+        <TagInput value={p.skillsToHighlight} onChange={(v) => set("skillsToHighlight", v)} />
+      </Field>
+      {result && <Notice kind={result.ok ? "success" : "error"}>{result.message}</Notice>}
+      <SubmitButton busy={busy}>Save profile</SubmitButton>
+    </form>
   );
 }
 

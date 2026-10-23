@@ -8,10 +8,21 @@ import { eventNarrative } from "@/lib/relationshipAI";
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const token = url.searchParams.get("token");
-  const eventName = url.searchParams.get("event") || "GHC 26";
   if (!token) return jsonError(401, "Invalid or missing token");
   const me = await prisma.attendee.findUnique({ where: { accessToken: token } });
   if (!me) return jsonError(401, "Invalid or missing token");
+
+  // No event asked for: debrief the one you were most recently active at.
+  let eventName = url.searchParams.get("event") ?? "";
+  if (!eventName) {
+    const latest = await prisma.contact.findFirst({
+      where: { attendeeId: me.id, NOT: { eventName: "" } },
+      orderBy: { updatedAt: "desc" },
+      select: { eventName: true },
+    });
+    eventName = latest?.eventName ?? "";
+  }
+  if (!eventName) return NextResponse.json({ eventName, total: 0, roleCounts: {}, notFollowedUp: 0, topThemes: [], narrative: null });
 
   const contacts = await prisma.contact.findMany({
     where: { attendeeId: me.id, eventName },

@@ -5,7 +5,9 @@
 # in-process scheduler cannot be relied on to fire.
 #
 # Schedule: November 3rd and 13th, then the 1st of every month. The two
-# November dates are deliberate. GHC 26 is late October, and a follow-up is
+# November dates were picked for GHC 26 (late October; later cancelled, and
+# the app went general in devlog Phase 45). They still suit an end-of-October
+# conference like ODSC West: a follow-up is
 # worth far more in the week after the event, while the conversation is fresh
 # and they still remember the face, than it is a month later. After that the
 # monthly cadence takes over for the long tail.

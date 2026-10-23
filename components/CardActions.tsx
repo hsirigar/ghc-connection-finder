@@ -10,6 +10,7 @@
 import Link from "next/link";
 import QRCode from "qrcode";
 import { useState } from "react";
+import { getLastEvent } from "@/components/lastEvent";
 import { getStoredToken } from "@/components/planner";
 import { saveImage as saveImageFile } from "@/lib/saveImage";
 
@@ -83,7 +84,7 @@ async function drawCardImage(info: CardInfo): Promise<string> {
   ctx.fillText(info.name, cx, 400, W - 80);
   ctx.fillStyle = "#78716c";
   ctx.font = "28px system-ui, sans-serif";
-  ctx.fillText(info.subtitle, cx, 445, W - 80);
+  if (info.subtitle) ctx.fillText(info.subtitle, cx, 445, W - 80);
 
   // link titles
   ctx.fillStyle = "#44403c";
@@ -117,7 +118,7 @@ export function CardActions(info: CardInfo) {
     setBusy(true);
     try {
       const url = await drawCardImage({ ...info });
-      const fileName = `${info.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-ghc-card.png`;
+      const fileName = `${info.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-card.png`;
 
       // Shared with the card editor's Save QR so the two cannot diverge
       // again: share sheet first (its "Save Image" lands in the gallery),
@@ -139,6 +140,7 @@ export function CardActions(info: CardInfo) {
         name: info.name,
         linkedinUrl: info.linkedinUrl || undefined,
         linkedAttendeeId: info.attendeeId,
+        eventName: getLastEvent() || undefined,
       }),
     });
     const d = await res.json();
@@ -161,14 +163,14 @@ export function CardActions(info: CardInfo) {
             href={`/people/${met.token}/${met.contactId}`}
             className="rounded-lg border border-green-300 bg-green-50 px-4 py-2 text-sm font-medium text-green-800"
           >
-            Saved to My people ✓ — add a note
+            Saved to My people ✓ Add a note
           </Link>
         ) : hasToken ? (
           <button
             onClick={metThem}
             className="rounded-lg border border-accent-300 bg-white px-4 py-2 text-sm font-medium text-accent-800 hover:border-accent-500"
           >
-            I met them — save to My people
+            I met them: save to My people
           </button>
         ) : (
           <Link

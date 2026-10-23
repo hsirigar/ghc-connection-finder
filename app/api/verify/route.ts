@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { jsonError } from "@/lib/api";
-import { prisma } from "@/lib/db";
-import { computeMatchesForAttendee, recomputeAllMatches } from "@/lib/matching";
-import { fromJson } from "@/lib/serialize";
+import { refreshOwnerEmbedding } from "@/lib/people";
 import { track } from "@/lib/track";
 import { consumeToken } from "@/lib/verification";
 
@@ -22,24 +20,10 @@ export async function POST(req: Request) {
   if (!result.ok) return jsonError(400, result.error);
   track(result.purpose === "delete_data" ? "data_deleted" : "email_verified", { entityType: result.entityType });
 
-  // Card-first signups skip the matching questionnaire, so they have nothing
-  // to match on. Detect that (no interests/goals/free text) to skip the
-  // pointless match compute and to route them to the card editor instead.
-  let profileComplete = true;
+  // A re-signup's deferred profile edits land inside consumeToken, so the
+  // owner vector for the people sort is refreshed here, after them.
   if (result.purpose === "verify_email" && result.entityType === "attendee") {
-    const a = await prisma.attendee.findUnique({ where: { id: result.entityId } });
-    profileComplete = Boolean(
-      a && (fromJson(a.topicsOfInterest).length > 0 || fromJson(a.goals).length > 0 || a.freeTextGoal.trim().length > 0)
-    );
-    if (profileComplete) {
-      // Compute matches now so their results page is instant.
-      await computeMatchesForAttendee(result.entityId).catch((e) => console.error("[matching]", e));
-    }
-  } else if (result.purpose === "verify_email") {
-    // A speaker/company just went live - existing attendees' matches are
-    // stale (spec §8 spirit). Recompute in the background; don't block the
-    // verifying user on it.
-    recomputeAllMatches().catch((e) => console.error("[matching]", e));
+    await refreshOwnerEmbedding(result.entityId).catch((e) => console.error("[people]", e));
   }
 
   return NextResponse.json({
@@ -47,6 +31,5 @@ export async function POST(req: Request) {
     purpose: result.purpose,
     entityType: result.entityType,
     accessToken: result.accessToken,
-    profileComplete,
   });
 }

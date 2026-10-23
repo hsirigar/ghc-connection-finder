@@ -1,7 +1,7 @@
 {
   "name": "Notecard",
   "short_name": "Notecard",
-  "description": "Your matches, plan, and QR intro card for the Grace Hopper Celebration. Works offline at the venue.",
+  "description": "Your QR intro card and the people you meet at conferences. Works offline at the venue.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f8f7f4",

@@ -31,7 +31,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
             Log in or recover access
           </Link>{" "}
           ·{" "}
-          <Link href="/attend" className="text-accent-800 underline">
+          <Link href="/card" className="text-accent-800 underline">
             Sign up again
           </Link>
         </p>

@@ -1,6 +1,8 @@
-# GHC Connection Finder
+# GHC Connection Finder (now: Notecard, a general conference companion)
 
-**Live at [ghcconnect.me](https://ghcconnect.me).** An unofficial, community-built companion for the Grace Hopper Celebration covering the whole arc of the conference:
+> **October 23 2026:** GHC 26 was cancelled, and the live app at [ghcconnect.me](https://ghcconnect.me) is now a general conference tool with two parts: a **QR intro card** (`/c/<slug>`, safe to print, the link never changes) and **My people** (contacts tagged by event, dictated notes, AI-drafted follow-ups, reminders). The GHC-specific parts described below (questionnaire, matching, planner, directories, catalog sync) are **unlinked, not deleted**: their routes redirect and the sync no longer runs. See devlog Phase 45 and the status note at the top of ARCHITECTURE.md. The rest of this README describes the original GHC build.
+
+**Originally:** an unofficial, community-built companion for the Grace Hopper Celebration covering the whole arc of the conference:
 
 - **Before:** a rich, chip-based questionnaire produces personalized matches to speakers, sessions, recruiting companies, and mutually-visible attendees (with reciprocal help-pairing and explanations that cite exactly why), plus a personal planner with calendar export.
 - **During:** a **QR intro card** (LinkedIn, GitHub, any links, shared in one scan and savable to the scanner's gallery) with **selective sharing** so documents like a resume stay off the public card and are released per conversation with a short-lived unlock code, one-tap **"I met them"** capture, and offline support (PWA) for venue Wi-Fi.

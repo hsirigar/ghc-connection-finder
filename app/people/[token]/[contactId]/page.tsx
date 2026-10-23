@@ -227,7 +227,7 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1>{contact.name}</h1>
-          <p className="text-sm text-stone-600">{[contact.roleLabel, contact.company, `met at ${contact.eventName}`].filter(Boolean).join(" · ")}</p>
+          <p className="text-sm text-stone-600">{[contact.roleLabel, contact.company, contact.eventName && `met at ${contact.eventName}`].filter(Boolean).join(" · ")}</p>
           {contact.linkedinUrl && (
             <a href={contact.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-accent-800 underline">
               LinkedIn ↗

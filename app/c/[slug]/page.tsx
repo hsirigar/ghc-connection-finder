@@ -71,7 +71,10 @@ export default async function PublicCard({ params }: { params: Promise<{ slug: s
       )}
       <div>
         <h1>{a.name}</h1>
-        <p className="text-sm text-stone-500">{a.eventRole === "speaker" ? "Speaker · " : ""}Grace Hopper Celebration 2026</p>
+        {/* Was "Grace Hopper Celebration 2026". The card is no longer tied
+            to one event, so the line shows the owner's own school or
+            company, when they gave one. */}
+        {a.organization && <p className="text-sm text-stone-500">{a.organization}</p>}
       </div>
 
       <div className="grid grid-cols-3 gap-3">
@@ -99,7 +102,7 @@ export default async function PublicCard({ params }: { params: Promise<{ slug: s
       <CardActions
         slug={a.cardSlug}
         name={a.name}
-        subtitle={a.eventRole === "speaker" ? "Speaker · GHC 2026" : "Grace Hopper Celebration 2026"}
+        subtitle={a.organization ?? ""}
         linkTitles={visibleItems.map((it) => it.title)}
         linkedinUrl={a.linkedinUrl}
         photoUrl={a.photoFileId ? `/api/files/${a.photoFileId}` : null}
@@ -107,7 +110,7 @@ export default async function PublicCard({ params }: { params: Promise<{ slug: s
       />
 
       <p className="text-xs text-stone-400">
-        Met at GHC · made with Notecard
+        Made with Notecard
       </p>
     </div>
   );

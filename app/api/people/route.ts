@@ -80,6 +80,10 @@ export async function GET(req: Request) {
       dueAt: f.dueAt,
     })),
     eventBreakdown: byEvent,
+    // Events you have contacts from, most recently active first (contacts
+    // are already in updatedAt order). Drives the debrief picker and the
+    // event suggestions on the add form.
+    events: [...new Set(contacts.map((c) => c.eventName).filter(Boolean))],
   });
 }
 
@@ -128,7 +132,9 @@ export async function POST(req: Request) {
       company: d.company ?? null,
       roleLabel: d.roleLabel ?? null,
       linkedinUrl: d.linkedinUrl ?? null,
-      eventName: d.eventName || "GHC 26",
+      // Empty means "not at a particular event". Always written explicitly:
+      // the column's database default is still the old "GHC 26".
+      eventName: d.eventName ?? "",
       linkedAttendeeId: d.linkedAttendeeId ?? null,
       linkedSpeakerId: d.linkedSpeakerId ?? null,
       linkedCompanyId: d.linkedCompanyId ?? null,

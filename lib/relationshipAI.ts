@@ -198,7 +198,7 @@ export async function fullReport(
   const user = [
     `Today is ${today}.`,
     `Owner goals: ${ownerGoals(owner) || "(not provided)"}`,
-    `Person: ${contact.name}${contact.company ? `, ${contact.company}` : ""}${contact.roleLabel ? ` (${contact.roleLabel})` : ""}, met at ${contact.eventName}`,
+    `Person: ${contact.name}${contact.company ? `, ${contact.company}` : ""}${contact.roleLabel ? ` (${contact.roleLabel})` : ""}${contact.eventName ? `, met at ${contact.eventName}` : ""}`,
     contact.bio ? `Background text the owner saved (may be from a LinkedIn PDF):\n${contact.bio.slice(0, 20000)}` : "",
     datedNotes.length > 0 ? `Dated notes (oldest first):\n${datedNotes.map((n, i) => `${i + 1}. ${n}`).join("\n")}` : "No conversation notes yet.",
     followUps.length > 0

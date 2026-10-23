@@ -28,7 +28,6 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
   const [name, setName] = useState("");
   const [linkedinUrl, setLinkedinUrl] = useState("");
   const [photoFileId, setPhotoFileId] = useState<string | null>(null);
-  const [photoInDirectory, setPhotoInDirectory] = useState(false);
   const [items, setItems] = useState<CardItem[]>([]);
   const [qr, setQr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -55,7 +54,6 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
       setName(d.name);
       setLinkedinUrl(d.linkedinUrl);
       setPhotoFileId(d.photoFileId);
-      setPhotoInDirectory(Boolean(d.photoInDirectory));
       setItems(d.items);
       setState("ok");
     })();
@@ -129,7 +127,7 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
     setBusy(true);
     setMsg(null);
     // Shrink before sending: a phone photo is several megabytes and is drawn
-    // here at 96px and in the directory at 40px.
+    // here at 96px and on the shared card a little larger.
     const small = await downscaleImage(file);
     const fd = new FormData();
     fd.set("purpose", "photo");
@@ -139,21 +137,6 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
     setBusy(false);
     if (res.ok) setPhotoFileId(d.fileId);
     else setMsg({ ok: false, text: d.error });
-  }
-
-  async function savePhotoVisibility(next: boolean) {
-    setPhotoInDirectory(next);
-    const res = await fetch(`/api/card/photo-visibility?token=${encodeURIComponent(token)}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ photoInDirectory: next }),
-    });
-    if (!res.ok) {
-      // Put the switch back rather than leaving the UI claiming something
-      // that is not true on the server.
-      setPhotoInDirectory(!next);
-      setMsg({ ok: false, text: "Couldn't save that setting. Please try again." });
-    }
   }
 
   if (state === "loading") return <p className="text-sm text-stone-500 text-center py-12">Loading your card…</p>;
@@ -169,17 +152,12 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
     <div className="mx-auto max-w-2xl space-y-8">
       <TokenSaver token={token} />
       <div>
-        <Link href={`/matches/${token}`} className="text-sm text-accent-800 underline">
-          ← Back to my matches
+        <Link href={`/people/${token}`} className="text-sm text-accent-800 underline">
+          ← My people
         </Link>
         <h1 className="mt-2">My QR intro card</h1>
-        <p className="text-sm text-stone-600 mt-1">Save it to your device.</p>
-        <p className="text-sm text-stone-600 mt-2 rounded-lg bg-accent-50 border border-accent-100 px-3 py-2">
-          Want personalized speaker, session, company, and people matches too?{" "}
-          <Link href={`/me/${token}`} className="text-accent-800 underline font-medium">
-            Add your interests
-          </Link>{" "}
-          , it takes about two minutes.
+        <p className="text-sm text-stone-600 mt-1">
+          Save it to your device or print it. The code never changes, even when you edit what is on the card.
         </p>
       </div>
 
@@ -225,27 +203,9 @@ export default function CardEditorPage({ params }: { params: Promise<{ token: st
             />
           </label>
 
-          {/* One photo, two places. It always appears on your own QR card,
-              which you hand to one person at a time. Appearing beside your
-              name in the directory and in other people's matches reaches a
-              far wider audience, so that stays a separate, explicit choice. */}
-          <label className="flex items-start gap-2 border-t border-stone-200 pt-3 text-sm">
-            <input
-              type="checkbox"
-              checked={photoInDirectory}
-              disabled={!photoFileId}
-              onChange={(e) => savePhotoVisibility(e.target.checked)}
-              className="mt-0.5"
-            />
-            <span>
-              Also show it in the attendee directory and next to my name in matches
-              <span className="block text-xs text-stone-500">
-                {photoFileId
-                  ? "Your photo is never used for matching, only shown."
-                  : "Upload a photo first."}
-              </span>
-            </span>
-          </label>
+          {/* The "also show in the directory and matches" checkbox lived here.
+              Both are unlinked since the app went general, so it had nothing
+              left to control; photoInDirectory stays in the schema for them. */}
         </div>
       </div>
 

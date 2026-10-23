@@ -112,6 +112,23 @@ export const attendeeSchema = z.object({ ...attendeeEditableFields, realEmail: e
 // verified identity anchor (changing it means a fresh signup).
 export const attendeeEditSchema = z.object(attendeeEditableFields);
 
+// The general (any-conference) profile: who you are on your card, plus the
+// little context the follow-up drafts and people sort use. Every field but
+// name and LinkedIn is optional and only written when sent, so a card-first
+// re-signup no longer blanks answers it never asked about. The GHC
+// questionnaire schemas above are kept for the unlinked matching code.
+export const profileFields = {
+  name: freeText(120).pipe(z.string().min(1, "Name is required")),
+  linkedinUrl,
+  organization: freeText(160).optional(),
+  freeTextGoal: freeText(2000).optional(),
+  topicsOfInterest: chipArray.optional(),
+  skillsToHighlight: chipArray.optional(),
+};
+export const profileSchema = z.object(profileFields);
+export const profileSignupSchema = z.object({ ...profileFields, realEmail: email });
+export type ProfileInput = z.infer<typeof profileSchema>;
+
 export const speakerSchema = z.object({
   name: freeText(120).pipe(z.string().min(1, "Name is required")),
   title: freeText(120).optional(),

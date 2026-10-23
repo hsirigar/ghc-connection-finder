@@ -5,11 +5,12 @@
 # in-process scheduler on an always-on host is harmless.
 #
 # Required repo secret: DATABASE_URL (the Neon connection string).
+#
+# Schedule removed October 2026: GHC 26 was cancelled and the app went
+# general, so there is no catalog to pull. Manual runs still work.
 name: Weekly GHC catalog sync
 
 on:
-  schedule:
-    - cron: "0 6 * * 1" # Mondays 06:00 UTC
   workflow_dispatch: {} # allow manual runs from the Actions tab
 
 jobs:

@@ -8,16 +8,14 @@ export function VerifyConfirm({ token, purpose, entityType }: { token: string; p
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [speakerToken, setSpeakerToken] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   // After attendee verification, offer password creation so they can log in
   // anytime instead of depending on the emailed link.
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [password, setPassword] = useState("");
-  // Card-first signups (no questionnaire) go to the card editor; everyone
-  // else goes to their matches.
-  const [profileComplete, setProfileComplete] = useState(true);
-  const destination = (at: string) => (profileComplete ? `/matches/${at}` : `/me/${at}/card`);
+  // Everyone lands on the card editor: the card is the first thing a new
+  // account needs, and it links on to My people.
+  const destination = (at: string) => `/me/${at}/card`;
 
   const isDelete = purpose === "delete_data";
 
@@ -34,18 +32,11 @@ export function VerifyConfirm({ token, purpose, entityType }: { token: string; p
       if (!res.ok) {
         setError(data.error ?? "Something went wrong.");
       } else if (data.purpose === "verify_email" && data.entityType === "attendee" && data.accessToken) {
-        setProfileComplete(data.profileComplete !== false);
         setAccessToken(data.accessToken);
       } else if (data.purpose === "verify_email") {
-        // Speakers now have somewhere to go. Before this they verified and
-        // were handed nothing, so their access token existed but was never
-        // usable and they could not add a photo or see their own status.
-        if (data.entityType === "speaker" && data.accessToken) setSpeakerToken(data.accessToken as string);
-        setDone(
-          data.entityType === "speaker"
-            ? "Email verified. A moderator will now do a quick identity check; your listing goes live once approved."
-            : "Your listing is verified and now live in the directory. Thanks!"
-        );
+        // Only a speaker/company link issued before the GHC catalog was
+        // unlinked can get here; the listing pages they pointed to are gone.
+        setDone("Email verified. Thanks!");
       } else {
         setDone("Your data has been permanently deleted.");
       }
@@ -75,17 +66,6 @@ export function VerifyConfirm({ token, purpose, entityType }: { token: string; p
     return (
       <div className="mx-auto max-w-md py-12 space-y-4">
         <Notice kind="success">{done}</Notice>
-        {speakerToken && (
-          <div className="space-y-2 rounded-xl border border-stone-200 bg-white p-4">
-            <p className="text-sm text-stone-700">
-              Your speaker page is where you can add a photo and check whether your listing is live. Bookmark it: this
-              link is how you get back in.
-            </p>
-            <a href={`/speaker/${speakerToken}`} className="inline-block text-sm text-accent-800 underline">
-              Open my speaker page →
-            </a>
-          </div>
-        )}
       </div>
     );
   }
@@ -111,7 +91,7 @@ export function VerifyConfirm({ token, purpose, entityType }: { token: string; p
           </Field>
           {error && <Notice kind="error">{error}</Notice>}
           <div className="flex items-center gap-4">
-            <SubmitButton busy={busy}>{profileComplete ? "Save & see my matches" : "Save & set up my card"}</SubmitButton>
+            <SubmitButton busy={busy}>Save &amp; set up my card</SubmitButton>
             <button type="button" onClick={() => router.push(destination(accessToken))} className="text-sm text-stone-600 underline">
               Skip for now
             </button>
@@ -128,7 +108,7 @@ export function VerifyConfirm({ token, purpose, entityType }: { token: string; p
         {isDelete
           ? `This permanently deletes your ${entityType} data from Notecard. This cannot be undone.`
           : entityType === "attendee"
-            ? "Click below to verify your email and see your matches."
+            ? "Click below to verify your email and set up your card."
             : "Click below to verify your email."}
       </p>
       {error && <Notice kind="error">{error}</Notice>}

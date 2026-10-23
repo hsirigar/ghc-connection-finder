@@ -60,20 +60,12 @@ export function NavBar() {
   const items =
     mounted && token
       ? [
-          { href: `/matches/${token}`, label: "My matches" },
-          { href: `/plan/${token}`, label: "My plan" },
           { href: `/people/${token}`, label: "My people" },
-          { href: `/me/${token}`, label: "My profile" },
           { href: `/me/${token}/card`, label: "My QR card" },
-          { href: "/directory/speakers", label: "Browse directory" },
-          { href: "/event", label: "Event info" },
+          { href: `/me/${token}`, label: "My profile" },
           { href: "/about", label: "About" },
         ]
-      : [
-          { href: "/directory/speakers", label: "Browse directory" },
-          { href: "/event", label: "Event info" },
-          { href: "/about", label: "About" },
-        ];
+      : [{ href: "/about", label: "About" }];
 
   return (
     <nav className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
@@ -130,7 +122,7 @@ export function NavBar() {
               Log in
             </Link>
             <Link
-              href="/attend"
+              href="/card"
               className="rounded-lg bg-accent-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-700"
             >
               Sign up

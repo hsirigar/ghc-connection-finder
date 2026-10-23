@@ -38,7 +38,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!parsed.success) return jsonError(400, zodMessage(parsed.error));
 
   const context = [
-    `Person: ${contact.name}${contact.company ? `, ${contact.company}` : ""}${contact.roleLabel ? ` (${contact.roleLabel})` : ""}, met at ${contact.eventName}${contact.linkedinUrl ? `, LinkedIn: ${contact.linkedinUrl}` : ""}`,
+    `Person: ${contact.name}${contact.company ? `, ${contact.company}` : ""}${contact.roleLabel ? ` (${contact.roleLabel})` : ""}${contact.eventName ? `, met at ${contact.eventName}` : ""}${contact.linkedinUrl ? `, LinkedIn: ${contact.linkedinUrl}` : ""}`,
     contact.bio ? `Background text (may be from a LinkedIn PDF):\n${contact.bio.slice(0, 15000)}` : "",
     contact.interactions.length > 0
       ? `Dated notes (oldest first):\n${contact.interactions.map((i) => `- [${datedLabel(i.createdAt)}] ${i.rawText}`).join("\n")}`

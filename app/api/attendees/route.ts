@@ -2,10 +2,10 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { newAccessToken, newCardSlug } from "@/lib/tokens";
 import { isLocalhost, jsonError, zodMessage } from "@/lib/api";
-import { attendeeColumnsFromInput } from "@/lib/attendeeData";
+import { profileColumns } from "@/lib/people";
 import { checkAndLogSubmission } from "@/lib/ratelimit";
 import { track } from "@/lib/track";
-import { attendeeSchema } from "@/lib/validation";
+import { profileSignupSchema } from "@/lib/validation";
 import { issueVerification } from "@/lib/verification";
 
 export async function POST(req: Request) {
@@ -16,15 +16,15 @@ export async function POST(req: Request) {
     return jsonError(400, "Invalid JSON body");
   }
 
-  const parsed = attendeeSchema.safeParse(body);
+  const parsed = profileSignupSchema.safeParse(body);
   if (!parsed.success) return jsonError(400, zodMessage(parsed.error));
-  const a = parsed.data;
+  const { realEmail, ...profile } = parsed.data;
 
-  const rl = await checkAndLogSubmission(req, a.realEmail, "attendee");
+  const rl = await checkAndLogSubmission(req, realEmail, "attendee");
   if (!rl.allowed) return jsonError(429, rl.reason!);
 
-  // Shared column mapping incl. server-side derivations (lib/attendeeData.ts).
-  const data = attendeeColumnsFromInput(a);
+  // Only the fields this signup actually sent (lib/people.ts profileColumns).
+  const data = profileColumns(profile);
 
   // Re-submission with an email we already hold does NOT touch the stored
   // profile. It used to: the row was overwritten in place and its
@@ -40,19 +40,19 @@ export async function POST(req: Request) {
   // is the same deferral the speaker claim flow has always used; attendees
   // just never got it. A legitimate owner editing their own answers sees no
   // difference beyond having to confirm, which they were already doing.
-  const existing = await prisma.attendee.findFirst({ where: { realEmail: a.realEmail } });
+  const existing = await prisma.attendee.findFirst({ where: { realEmail } });
   const attendeeId = existing
     ? existing.id
     : (
         await prisma.attendee.create({
-          data: { ...data, realEmail: a.realEmail, accessToken: newAccessToken(), cardSlug: newCardSlug(), docsCardSlug: newCardSlug() },
+          data: { ...data, realEmail, accessToken: newAccessToken(), cardSlug: newCardSlug(), docsCardSlug: newCardSlug() },
         })
       ).id;
 
   const { link, delivered } = await issueVerification(
     "attendee",
     attendeeId,
-    a.realEmail,
+    realEmail,
     existing ? data : undefined
   );
   track(existing ? "attendee_resubmitted" : "attendee_created", { attendeeId });
@@ -62,7 +62,7 @@ export async function POST(req: Request) {
   // accounts (SECURITY.md finding 4). No client ever read it.
   return NextResponse.json({
     ok: true,
-    message: "Check your email (including spam) for a confirmation link. Your matches unlock once you verify.",
+    message: "Check your email (including spam) for a confirmation link. Your card and people list unlock once you verify.",
     // Local development convenience only: never exposed in production.
     ...(isLocalhost() && !delivered ? { devVerifyUrl: link } : {}),
   });

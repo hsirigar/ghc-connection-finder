@@ -44,7 +44,7 @@ export default function Unsubscribe({ params }: { params: Promise<{ token: strin
         <>
           <p className="text-sm text-stone-600">
             These are the monthly emails about people you met and follow-ups you have not closed yet. Turning them off
-            changes nothing else: your profile, matches, and saved people all stay exactly as they are.
+            changes nothing else: your profile, card, and saved people all stay exactly as they are.
           </p>
           <button
             onClick={() => set(true)}

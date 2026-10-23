@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { jsonError, zodMessage } from "@/lib/api";
-import { attendeeColumnsFromInput } from "@/lib/attendeeData";
-import { computeMatchesForAttendee } from "@/lib/matching";
-import { attendeeEditSchema } from "@/lib/validation";
+import { profileColumns, refreshOwnerEmbedding } from "@/lib/people";
+import { fromJson } from "@/lib/serialize";
+import { profileSchema } from "@/lib/validation";
 
 // Self-service endpoints for an attendee's own profile. Possession of the
 // access token (delivered via verified email) is the ownership proof.
 
-// GET /api/me?token= - the attendee's own answers, for the edit form. This is
-// the ONLY place questionnaire answers leave the server, and only to their owner.
+// GET /api/me?token= - the owner's own profile, for the edit form. This is
+// the ONLY place these answers leave the server, and only to their owner.
 export async function GET(req: Request) {
   const token = new URL(req.url).searchParams.get("token");
   if (!token) return jsonError(400, "Missing token");
@@ -18,35 +18,15 @@ export async function GET(req: Request) {
   return NextResponse.json({
     name: a.name,
     linkedinUrl: a.linkedinUrl,
-    contactVisible: a.contactVisible,
-    roleType: a.roleType,
-    eventRole: a.eventRole ?? "",
-    careerStage: a.careerStage,
-    topicsOfInterest: JSON.parse(a.topicsOfInterest),
-    goals: JSON.parse(a.goals),
-    freeTextGoal: a.freeTextGoal,
-    rolesSeeking: a.rolesSeeking ? JSON.parse(a.rolesSeeking) : [],
-    skillsToHighlight: a.skillsToHighlight ? JSON.parse(a.skillsToHighlight) : [],
-    freeTextExtra: a.freeTextExtra ?? "",
-    currentStatus: a.currentStatus ?? "",
-    disciplines: JSON.parse(a.disciplines),
     organization: a.organization ?? "",
-    gradDate: a.gradDate ?? "",
-    experienceLevel: a.experienceLevel ?? "",
-    successLooks: JSON.parse(a.successLooks),
-    dreamHour: a.dreamHour ?? "",
-    targetCompanies: JSON.parse(a.targetCompanies),
-    convoTopics: JSON.parse(a.convoTopics),
-    offerHelp: JSON.parse(a.offerHelp),
-    wantHelp: JSON.parse(a.wantHelp),
-    conversationStarter: a.conversationStarter ?? "",
-    availability: a.availability ?? "",
-    personality: a.personality ? JSON.parse(a.personality) : {},
+    freeTextGoal: a.freeTextGoal,
+    topicsOfInterest: fromJson(a.topicsOfInterest),
+    skillsToHighlight: fromJson(a.skillsToHighlight),
   });
 }
 
 // PUT /api/me?token= - update answers. Email is not editable (it's the
-// verified identity); everything else can change, then matches recompute.
+// verified identity); everything else can change.
 export async function PUT(req: Request) {
   const token = new URL(req.url).searchParams.get("token");
   if (!token) return jsonError(400, "Missing token");
@@ -59,16 +39,14 @@ export async function PUT(req: Request) {
   } catch {
     return jsonError(400, "Invalid JSON body");
   }
-  const parsed = attendeeEditSchema.safeParse(body);
+  const parsed = profileSchema.safeParse(body);
   if (!parsed.success) return jsonError(400, zodMessage(parsed.error));
-  const a = parsed.data;
 
-  // Shared column mapping incl. server-side derivations (lib/attendeeData.ts);
-  // sets embedding null so answers re-embed and re-match.
-  await prisma.attendee.update({ where: { id: attendee.id }, data: attendeeColumnsFromInput(a) });
-  await computeMatchesForAttendee(attendee.id).catch((e) => console.error("[matching]", e));
+  await prisma.attendee.update({ where: { id: attendee.id }, data: profileColumns(parsed.data) });
+  // Feeds the "who to follow up with first" sort on My people.
+  await refreshOwnerEmbedding(attendee.id).catch((e) => console.error("[people]", e));
 
-  return NextResponse.json({ ok: true, message: "Answers updated. Your matches have been refreshed." });
+  return NextResponse.json({ ok: true, message: "Profile saved." });
 }
 
 // DELETE /api/me?token= - immediate self-deletion (spec §7).

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
 import { Field, Notice, RadioGroup, SubmitButton, TextInput, inputClass } from "@/components/forms";
 import { TokenSaver } from "@/components/planner";
+import { getLastEvent, setLastEvent } from "@/components/lastEvent";
 
 const ROLES = ["student", "recruiter", "engineer", "founder", "manager", "researcher", "other"] as const;
 
@@ -16,18 +17,22 @@ type ContactRow = {
   name: string;
   company: string | null;
   roleLabel: string | null;
+  eventName: string;
   interactionCount: number;
   openFollowUps: number;
   lastNote: string;
 };
 type FollowUpRow = { id: string; contactId: string; contactName: string; reason: string; channel: string; draftMessage: string; dueAt: string | null };
-type Summary = { total: number; roleCounts: Record<string, number>; notFollowedUp: number; narrative: string | null };
+type Summary = { eventName: string; total: number; roleCounts: Record<string, number>; notFollowedUp: number; narrative: string | null };
 
 export default function PeopleHub({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const [contacts, setContacts] = useState<ContactRow[]>([]);
   const [followUps, setFollowUps] = useState<FollowUpRow[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
+  const [events, setEvents] = useState<string[]>([]);
+  // Which event the debrief covers; "" lets the server pick the most recent.
+  const [summaryEvent, setSummaryEvent] = useState("");
   const [loaded, setLoaded] = useState<"loading" | "ok" | "notfound">("loading");
   const [reload, setReload] = useState(0);
 
@@ -37,6 +42,7 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
   const [company, setCompany] = useState("");
   const [role, setRole] = useState<(typeof ROLES)[number] | null>(null);
   const [linkedinUrl, setLinkedinUrl] = useState("");
+  const [eventName, setEventName] = useState("");
   const [busy, setBusy] = useState(false);
 
   // Search
@@ -54,11 +60,25 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
       const d = await res.json();
       setContacts(d.contacts);
       setFollowUps(d.followUps);
+      setEvents(d.events ?? []);
       setLoaded("ok");
-      const s = await fetch(`/api/people/summary?token=${encodeURIComponent(token)}`);
-      if (s.ok) setSummary(await s.json());
     })();
   }, [token, reload]);
+
+  useEffect(() => {
+    (async () => {
+      const q = summaryEvent ? `&event=${encodeURIComponent(summaryEvent)}` : "";
+      const s = await fetch(`/api/people/summary?token=${encodeURIComponent(token)}${q}`);
+      if (s.ok) setSummary(await s.json());
+    })();
+  }, [token, reload, summaryEvent]);
+
+  function openAdd() {
+    // Prefill with the event you last tagged on this device: at a
+    // conference, every person you add that day is from the same one.
+    if (!showAdd) setEventName(getLastEvent());
+    setShowAdd((v) => !v);
+  }
 
   const refresh = useCallback(() => setReload((r) => r + 1), []);
 
@@ -69,9 +89,16 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
     await fetch(`/api/people?token=${encodeURIComponent(token)}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, company: company || undefined, roleLabel: role ?? undefined, linkedinUrl: linkedinUrl || undefined }),
+      body: JSON.stringify({
+        name,
+        company: company || undefined,
+        roleLabel: role ?? undefined,
+        linkedinUrl: linkedinUrl || undefined,
+        eventName: eventName.trim() || undefined,
+      }),
     });
     setBusy(false);
+    setLastEvent(eventName);
     setName("");
     setCompany("");
     setRole(null);
@@ -119,9 +146,9 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
       <div className="rounded-xl bg-accent-50 border border-accent-100 p-6">
         <h1>My people</h1>
         <p className="text-sm text-stone-600 mt-1">
-          Everyone you meet at GHC, what you discussed, and who to follow up with. Private to you.
+          Everyone you meet at conferences, what you discussed, and who to follow up with. Private to you.
         </p>
-        <button onClick={() => setShowAdd((v) => !v)} className="mt-3 rounded-lg bg-accent-700 px-4 py-2 text-sm font-medium text-white hover:bg-accent-800">
+        <button onClick={openAdd} className="mt-3 rounded-lg bg-accent-700 px-4 py-2 text-sm font-medium text-white hover:bg-accent-800">
           ＋ Add someone I met
         </button>
       </div>
@@ -139,6 +166,20 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
               <TextInput value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} placeholder="https://linkedin.com/in/…" />
             </Field>
           </div>
+          <Field label="Where you met" hint="Optional. Remembered on this device for the next person you add.">
+            <TextInput
+              value={eventName}
+              onChange={(e) => setEventName(e.target.value)}
+              maxLength={80}
+              placeholder="e.g. ODSC West 2026"
+              list="people-events"
+            />
+            <datalist id="people-events">
+              {events.map((ev) => (
+                <option key={ev} value={ev} />
+              ))}
+            </datalist>
+          </Field>
           <Field label="They are a…">
             <RadioGroup options={ROLES} value={role} onChange={setRole} labels={{ engineer: "engineer" }} />
           </Field>
@@ -184,7 +225,23 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
       {/* Per-event debrief */}
       {summary && summary.total > 0 && (
         <section className="rounded-xl border border-stone-200 bg-white p-5 space-y-2">
-          <h2 className="font-semibold text-stone-700">📊 GHC 26 so far</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold text-stone-700">📊 {summary.eventName}</h2>
+            {events.length > 1 && (
+              <select
+                aria-label="Event to debrief"
+                value={summary.eventName}
+                onChange={(e) => setSummaryEvent(e.target.value)}
+                className="rounded-lg border border-stone-300 bg-white px-2 py-1 text-sm"
+              >
+                {events.map((ev) => (
+                  <option key={ev} value={ev}>
+                    {ev}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
           <div className="flex flex-wrap gap-2 text-sm">
             {Object.entries(summary.roleCounts).map(([r, n]) => (
               <span key={r} className="rounded-full bg-accent-100 text-accent-800 px-3 py-1">
@@ -224,7 +281,7 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-medium text-accent-900">{c.name}</p>
-                  <p className="text-xs text-stone-500">{[c.roleLabel, c.company].filter(Boolean).join(" · ")}</p>
+                  <p className="text-xs text-stone-500">{[c.roleLabel, c.company, c.eventName].filter(Boolean).join(" · ")}</p>
                 </div>
                 {c.openFollowUps > 0 && <span className="shrink-0 rounded-full bg-amber-100 text-amber-800 text-xs px-2 py-0.5">{c.openFollowUps} to do</span>}
               </div>

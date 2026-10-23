@@ -57,7 +57,7 @@ export default function LoginPage() {
     try {
       if (mode === "login") {
         const { res, data } = await postJson("/api/auth/login", { email, password });
-        if (res.ok) router.push(`/matches/${data.accessToken}`);
+        if (res.ok) router.push(`/people/${data.accessToken}`);
         else setMsg({ ok: false, text: errorText(res, data) });
       } else {
         const { res, data } = await postJson("/api/auth/recover", { email });
@@ -82,7 +82,7 @@ export default function LoginPage() {
         <h1>{mode === "login" ? "Log in" : "Recover access"}</h1>
         <p className="text-sm text-stone-600 mt-1">
           {mode === "login"
-            ? "Pick up where you left off: matches, plan, and QR card."
+            ? "Pick up where you left off: your people and your QR card."
             : "We'll email your personal access link; from there you can also set a new password."}
         </p>
       </div>
@@ -120,10 +120,10 @@ export default function LoginPage() {
 
       <p className="text-sm text-stone-600">
         New here?{" "}
-        <Link href="/attend" className="text-accent-800 underline">
-          Take the questionnaire
-        </Link>{" "}
-        to get your matches.
+        <Link href="/card" className="text-accent-800 underline">
+          Create your QR card
+        </Link>
+        .
       </p>
     </div>
   );

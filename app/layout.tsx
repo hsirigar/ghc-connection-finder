@@ -34,16 +34,15 @@ const body = Public_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_BASE_URL ?? "https://ghcconnect.me"),
   title: {
-    default: "Notecard - your matches & plan for Grace Hopper Celebration 2026",
+    default: "Notecard - your QR card and the people you meet at conferences",
     template: "%s | Notecard",
   },
   description:
-    "Find the speakers, sessions, recruiting companies, and people worth your time at GHC 26 in Anaheim (Oct 27-30). Personalized matches, a day planner, and a QR intro card. Independent community project, not affiliated with AnitaB.org.",
+    "Share your LinkedIn, GitHub, and resume with one QR scan, then keep a private record of everyone you met at a conference and who to follow up with.",
   manifest: "/manifest.webmanifest",
   openGraph: {
     title: "Notecard",
-    description:
-      "Personalized speaker, session, company, and people matches for Grace Hopper Celebration 2026, plus a planner and QR intro card.",
+    description: "A QR intro card plus a private list of the people you meet at conferences, with follow-up reminders.",
     url: "/",
     siteName: "Notecard",
     type: "website",
@@ -70,8 +69,7 @@ export default function RootLayout({
         <footer className="border-t border-stone-200 bg-white">
           <div className="mx-auto max-w-5xl px-4 py-4 text-xs text-stone-500 space-y-1">
             <p>
-              This is an independent, community-built tool and is not affiliated with or endorsed by AnitaB.org or the
-              Grace Hopper Celebration.
+              An independent, community-built tool, not affiliated with or endorsed by any conference or organizer.
             </p>
             <p>
               <Link href="/about" className="underline hover:text-accent-800">

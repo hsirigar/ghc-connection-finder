@@ -68,11 +68,11 @@ export function verificationEmail(link: string, entityLabel: string) {
 export function profileUpdateEmail(link: string) {
   const subject = "Confirm changes to your Notecard profile";
   const intro =
-    "Someone submitted the questionnaire using this email address. Your profile has NOT changed.";
+    "Someone signed up again using this email address. Your profile has NOT changed.";
   const body =
-    "If that was you, confirm here to apply your new answers:";
+    "If that was you, confirm here to apply the new details:";
   const warn =
-    "If it wasn't you, ignore this email. Nothing will change, your existing profile and matches are untouched, and the link expires in 10 minutes.";
+    "If it wasn't you, ignore this email. Nothing will change, your existing profile, card, and people are untouched, and the link expires in 10 minutes.";
   return {
     subject,
     text: `${intro}\n\n${body}\n${link}\n\n${warn}`,

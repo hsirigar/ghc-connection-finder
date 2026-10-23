@@ -31,12 +31,12 @@ export async function POST(req: Request) {
 
     const attendee = await prisma.attendee.findFirst({ where: { realEmail: email, emailVerified: true } });
     if (attendee) {
-      const link = `${baseUrl()}/matches/${attendee.accessToken}`;
+      const link = `${baseUrl()}/people/${attendee.accessToken}`;
       await sendEmail({
         to: email,
         subject: "Your Notecard access link",
-        text: `Here is your personal access link:\n${link}\n\nFrom there you can view matches, your plan, your QR card, and set a new password under "View / edit my answers".\n\nIf you didn't request this, you can ignore this email.`,
-        html: `<p>Here is your personal access link:</p><p><a href="${link}">${link}</a></p><p>From there you can view matches, your plan, your QR card, and set a new password under "View / edit my answers".</p><p>If you didn't request this, you can ignore this email.</p>`,
+        text: `Here is your personal access link:\n${link}\n\nFrom there you can see your people and your QR card, and set a new password under My profile.\n\nIf you didn't request this, you can ignore this email.`,
+        html: `<p>Here is your personal access link:</p><p><a href="${link}">${link}</a></p><p>From there you can see your people and your QR card, and set a new password under My profile.</p><p>If you didn't request this, you can ignore this email.</p>`,
       });
       track("recover_link_sent", { attendeeId: attendee.id });
     }

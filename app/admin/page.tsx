@@ -1,12 +1,13 @@
 import { prisma } from "@/lib/db";
 import { baseUrl } from "@/lib/verification";
-import { SYNC_ATTEMPT_KEY, SYNC_STATUS_KEY, describeAnomaly, type SyncAnomaly } from "@/lib/sync";
-import { AdminControls, AdminRowActions } from "./controls";
+import { AdminRowActions } from "./controls";
 
 export const dynamic = "force-dynamic";
 
-// Basic moderation view (spec §6): review pending/flagged entries, see
-// dev-mode verification links, trigger the sync job and match recompute.
+// Basic moderation view (spec §6): review pending/flagged accounts and see
+// dev-mode verification links. The GHC sync controls, speaker identity review
+// and speaker/company tables were removed with the catalog (devlog Phase 45);
+// those rows are still in the database.
 // Protected by ADMIN_TOKEN passed as ?adminToken= (single-operator project;
 // a full auth system would be overkill).
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ adminToken?: string }> }) {
@@ -27,111 +28,37 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   // eslint-disable-next-line react-hooks/purity -- server component rendered per request (force-dynamic); wall-clock window is intentional
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  const [attendees, speakers, companies, pendingTokens, lastSync, matchResults, planItemCount, eventRows, syncStatusRow] =
-    await Promise.all([
-      prisma.attendee.findMany({ orderBy: { createdAt: "desc" } }),
-      prisma.speaker.findMany({ orderBy: { createdAt: "desc" }, include: { sessions: true } }),
-      prisma.company.findMany({ orderBy: { createdAt: "desc" } }),
-      prisma.verificationToken.findMany({ where: { usedAt: null }, orderBy: { createdAt: "desc" }, take: 30 }),
-      prisma.meta.findUnique({ where: { key: SYNC_ATTEMPT_KEY } }),
-      prisma.matchResult.findMany(),
-      prisma.planItem.count(),
-      prisma.appEvent.groupBy({ by: ["name"], _count: true, where: { createdAt: { gte: thirtyDaysAgo } } }),
-      prisma.meta.findUnique({ where: { key: SYNC_STATUS_KEY } }),
-    ]);
-
-  // Last sync outcome, so a feed that stopped arriving is visible here and not
-  // only in the host's logs. A malformed row is treated as "no status yet".
-  let syncStatus: { ok?: boolean; summary?: string; anomalies?: SyncAnomaly[] } | null = null;
-  try {
-    if (syncStatusRow) syncStatus = JSON.parse(syncStatusRow.value);
-  } catch {
-    syncStatus = null;
-  }
+  const [attendees, pendingTokens, contactCount, openFollowUps, eventRows] = await Promise.all([
+    prisma.attendee.findMany({ orderBy: { createdAt: "desc" } }),
+    prisma.verificationToken.findMany({ where: { usedAt: null }, orderBy: { createdAt: "desc" }, take: 30 }),
+    prisma.contact.count(),
+    prisma.followUp.count({ where: { status: "open" } }),
+    prisma.appEvent.groupBy({ by: ["name"], _count: true, where: { createdAt: { gte: thirtyDaysAgo } } }),
+  ]);
 
   const emailConfigured = Boolean(process.env.RESEND_API_KEY);
 
   // --- Product metrics (see EVALUATION.md for definitions) ---
   const verifiedAttendees = attendees.filter((a) => a.emailVerified);
   const events = Object.fromEntries(eventRows.map((e) => [e.name, e._count]));
-  const matchCounts = matchResults.map(
-    (m) =>
-      (JSON.parse(m.topSpeakers) as unknown[]).length +
-      (JSON.parse(m.topSessions) as unknown[]).length +
-      (JSON.parse(m.topPeople) as unknown[]).length +
-      (JSON.parse(m.topCompanies) as unknown[]).length
-  );
-  const avgMatches = matchCounts.length > 0 ? Math.round(matchCounts.reduce((a, b) => a + b, 0) / matchCounts.length) : 0;
-  const allSessions = speakers.flatMap((s) => s.sessions);
-  const withAbstract = allSessions.filter((s) => s.sessionAbstract.trim().length > 0).length;
-  const needsReview = speakers.filter((s) => s.emailVerified && !s.approved && !s.flagged);
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1>Moderation</h1>
-        <AdminControls adminToken={adminToken!} />
-      </div>
-      <p className="text-xs text-stone-500">
-        Last GHC catalog sync: {lastSync ? new Date(lastSync.value).toLocaleString() : "never"} · Email delivery:{" "}
-        {emailConfigured ? "Resend" : "dev mode (links shown below)"}
-      </p>
-
-      {syncStatus && syncStatus.ok === false && (
-        <section className="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-2">
-          <h2 className="font-semibold text-sm text-amber-900">⚠ Last catalog sync did not complete</h2>
-          <p className="text-xs text-amber-900">{syncStatus.summary}</p>
-          {(syncStatus.anomalies ?? []).length > 0 && (
-            <ul className="list-disc pl-5 text-xs text-amber-900 space-y-1">
-              {(syncStatus.anomalies ?? []).map((a, i) => (
-                <li key={i}>{describeAnomaly(a)}</li>
-              ))}
-            </ul>
-          )}
-          <p className="text-xs text-amber-800">
-            Existing catalog rows are untouched; they are simply not being refreshed. If the upstream catalog is
-            mid-republish this clears itself on the next run.
-          </p>
-        </section>
-      )}
+      <h1>Moderation</h1>
+      <p className="text-xs text-stone-500">Email delivery: {emailConfigured ? "Resend" : "dev mode (links shown below)"}</p>
 
       <section className="rounded-xl border border-stone-200 bg-white p-4">
-        <h2 className="font-semibold text-sm mb-3">Metrics (last 30 days)</h2>
+        <h2 className="font-semibold text-sm mb-3">Metrics (last 30 days unless noted)</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
           <Metric label="Signups" value={events["attendee_created"] ?? 0} />
-          <Metric label="Verified attendees" value={verifiedAttendees.length} />
-          <Metric label="Match page views" value={events["match_page_view"] ?? 0} />
-          <Metric label="Avg matches / attendee" value={avgMatches} />
-          <Metric label="Planner items" value={planItemCount} />
-          <Metric label="Calendar exports" value={events["ics_exported"] ?? 0} />
+          <Metric label="Verified accounts (all time)" value={verifiedAttendees.length} />
+          <Metric label="Card views" value={(events["card_viewed"] ?? 0) + (events["docs_card_viewed"] ?? 0)} />
+          <Metric label="Contacts added" value={events["contact_added"] ?? 0} />
+          <Metric label="Contacts (all time)" value={contactCount} />
+          <Metric label="Open follow-ups (now)" value={openFollowUps} />
           <Metric label="Email failures" value={events["email_delivery_failed"] ?? 0} />
-          <Metric label="Sessions w/ abstract" value={`${withAbstract}/${allSessions.length}`} />
         </div>
       </section>
-
-      {needsReview.length > 0 && (
-        <section className="rounded-xl border border-amber-300 bg-amber-50 p-4">
-          <h2 className="font-semibold text-sm mb-2">Speaker identity review needed ({needsReview.length})</h2>
-          <p className="text-xs text-stone-600 mb-2">
-            Email verified; awaiting your identity check. Open their LinkedIn, compare it with the listing (name,
-            company, session), then approve or delete. Approving also publishes any LinkedIn a claim added.
-          </p>
-          <AdminTable
-            title=""
-            rows={needsReview.map((s) => ({
-              id: s.id,
-              entityType: "speaker" as const,
-              name: s.name,
-              detail: [s.company, s.source, s.pendingLinkedin ? "claim adds LinkedIn ->" : null].filter(Boolean).join(" · "),
-              link: s.pendingLinkedin || s.linkedinUrl || undefined,
-              verified: s.emailVerified,
-              flagged: s.flagged,
-              needsApproval: true,
-            }))}
-            adminToken={adminToken!}
-          />
-        </section>
-      )}
 
       {/* Always shown to the admin (not only in dev mode): if the email
           provider rejects a send (e.g. Resend test-mode restrictions), this
@@ -157,40 +84,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       )}
 
       <AdminTable
-        title={`Speakers (${speakers.length})`}
-        rows={speakers.map((s) => ({
-          id: s.id,
-          entityType: "speaker" as const,
-          name: s.name,
-          detail: [s.company, `${s.sessions.length} session(s)`, s.source, s.linkedinUrl ? null : "no LinkedIn"]
-            .filter(Boolean)
-            .join(" · "),
-          link: s.linkedinUrl || undefined,
-          linkedinUrl: s.linkedinUrl,
-          verified: s.emailVerified,
-          flagged: s.flagged,
-        }))}
-        adminToken={adminToken!}
-      />
-      <AdminTable
-        title={`Companies (${companies.length})`}
-        rows={companies.map((c) => ({
-          id: c.id,
-          entityType: "company" as const,
-          name: c.name,
-          detail: [c.contactName, c.source].filter(Boolean).join(" · "),
-          verified: c.emailVerified,
-          flagged: c.flagged,
-        }))}
-        adminToken={adminToken!}
-      />
-      <AdminTable
-        title={`Attendees (${attendees.length})`}
+        title={`Accounts (${attendees.length})`}
         rows={attendees.map((a) => ({
           id: a.id,
           entityType: "attendee" as const,
           name: a.name,
-          detail: [a.roleType ?? a.eventRole ?? "?", a.contactVisible ? "visible" : "hidden"].join(" · "),
+          detail: [a.organization, a.createdAt.toISOString().slice(0, 10)].filter(Boolean).join(" · "),
           verified: a.emailVerified,
           flagged: a.flagged,
         }))}

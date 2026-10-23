@@ -1,84 +1,52 @@
 import Link from "next/link";
-import { AttendingLink } from "@/components/AttendingLink";
 
-// Landing page: three entry points (spec §2) + directory access (spec §11).
+// Landing page. The app used to be a Grace Hopper Celebration prep tool with
+// three entry points (attendee, speaker, other); GHC 26 was cancelled and it
+// is now a general conference companion: a QR card to hand out, and a private
+// record of the people you meet and what you owe them.
 export default function Home() {
   return (
     <div className="space-y-10">
       <section className="max-w-3xl space-y-5 pt-6">
-        <p className="text-xs uppercase tracking-[0.18em] text-stone-500">
-          <Link href="/event" className="hover:text-accent-800">
-            Anaheim Convention Center · October 27–30, 2026 →
-          </Link>
-        </p>
         <h1>
-          Make GHC count <span className="text-accent-700">before you get there</span>
+          Remember everyone you meet <span className="text-accent-700">at every conference</span>
         </h1>
         <p className="max-w-2xl text-stone-600">
-          Answer a short questionnaire and get a personal shortlist of the speakers, sessions, recruiting companies,
-          and fellow attendees most worth your limited time at the Grace Hopper Celebration.
+          Share your LinkedIn, GitHub, and resume with one QR scan. Afterward, keep a private list of who you met, what
+          you talked about, and who you promised to follow up with.
         </p>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-3">
-        <AttendingLink className="rounded-lg border border-accent-300 bg-accent-50 p-6 transition-colors hover:border-accent-600">
-          <h2 className="mb-1">I&apos;m attending</h2>
+      {/* One account gives you both, so these describe rather than link; the
+          single call to action below is the way in. */}
+      <section className="grid gap-4 sm:grid-cols-2">
+        <div className="rounded-lg border border-accent-300 bg-accent-50 p-6">
+          <h2 className="mb-1">Your QR card</h2>
           <p className="text-sm text-stone-600">
-            Tell us your goals and interests; get matched to sessions, companies, and people.
+            One scan gives someone your links and documents. You choose what is on it, and the link never changes, so
+            it is safe to print.
           </p>
-        </AttendingLink>
-        <Link
-          href="/speak"
-          className="rounded-lg border border-stone-200 bg-white p-6 transition-colors hover:border-accent-500"
-        >
-          <h2 className="mb-1">I&apos;m speaking or leading a workshop</h2>
-          <p className="text-sm text-stone-600">Claim your listing or add yourself so attendees can find you.</p>
-        </Link>
-        <Link
-          href="/other"
-          className="rounded-lg border border-stone-200 bg-white p-6 transition-colors hover:border-accent-500"
-        >
-          <h2 className="mb-1">I&apos;m something else</h2>
+        </div>
+        <div className="rounded-lg border border-stone-200 bg-white p-6">
+          <h2 className="mb-1">My people</h2>
           <p className="text-sm text-stone-600">
-            Volunteer, booth staff, press, faculty… get a QR card and keep track of everyone you meet.
+            Add someone right after you meet them, dictate a quick note, and get a list of follow-ups with drafted
+            messages. Private to you.
           </p>
-        </Link>
+        </div>
       </section>
 
-      <p className="text-center text-xs text-stone-500">
-        Recruiting at GHC?{" "}
-        <Link href="/company" className="text-accent-800 underline">
-          List your company&apos;s roles
-        </Link>{" "}
-        so matched candidates come prepared.
-      </p>
-
       <section className="rounded-xl border border-accent-800 bg-accent-800 p-8 text-center text-white">
-        <h2 className="text-2xl font-bold">In a hurry? Skip the questionnaire.</h2>
+        <h2 className="text-2xl font-bold">Ready in 60 seconds</h2>
         <p className="mx-auto mt-2 max-w-xl text-sm text-accent-100">
-          Get a QR intro card in 60 seconds: your LinkedIn, GitHub, resume, and anything else, shared with one scan the
-          moment you meet someone.
+          Name, email, LinkedIn. Verify your email and your card is live.
         </p>
         <Link
           href="/card"
           className="mt-4 inline-block rounded-xl bg-white px-8 py-3 text-base font-semibold text-accent-800 shadow hover:bg-accent-50"
         >
-          ⚡ Create my QR card
+          Create my QR card
         </Link>
-      </section>
-
-      <section className="rounded-xl bg-accent-50 border border-accent-100 p-6 text-center">
-        <p className="text-sm text-stone-700">
-          Just want to look around? Browse the full directories of{" "}
-          <Link href="/directory/speakers" className="font-medium text-accent-800 underline">
-            speakers &amp; sessions
-          </Link>{" "}
-          and{" "}
-          <Link href="/directory/companies" className="font-medium text-accent-800 underline">
-            recruiting companies
-          </Link>{" "}
-          , no signup needed. (The attendee list unlocks once you sign up.)
-        </p>
       </section>
     </div>
   );

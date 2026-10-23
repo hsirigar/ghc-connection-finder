@@ -2,13 +2,14 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { jsonError, requireAdmin } from "@/lib/api";
-import { recomputeAllMatches } from "@/lib/matching";
-import { runGhcSync } from "@/lib/sync";
 import { sendEmail, speakerApprovedEmail } from "@/lib/email";
 import { baseUrl } from "@/lib/verification";
 
+// recompute_matches and run_sync were removed with the GHC catalog (devlog
+// Phase 45). The speaker actions stay: those rows are still in the database
+// and a moderator may need to delete one.
 const schema = z.object({
-  action: z.enum(["flag", "unflag", "delete", "verify", "approve", "set_linkedin", "recompute_matches", "run_sync"]),
+  action: z.enum(["flag", "unflag", "delete", "verify", "approve", "set_linkedin"]),
   entityType: z.enum(["attendee", "speaker", "company"]).optional(),
   entityId: z.string().optional(),
   value: z.string().max(300).optional(),
@@ -27,16 +28,6 @@ export async function POST(req: Request) {
   const parsed = schema.safeParse(body);
   if (!parsed.success) return jsonError(400, "Invalid action");
   const { action, entityType, entityId, value } = parsed.data;
-
-  if (action === "recompute_matches") {
-    const n = await recomputeAllMatches();
-    return NextResponse.json({ ok: true, message: `Recomputed matches for ${n} attendees.` });
-  }
-  if (action === "run_sync") {
-    const result = await runGhcSync();
-    // ok reflects the sync outcome, not merely that the request was handled.
-    return NextResponse.json({ ok: result.ok, message: result.summary });
-  }
 
   if (!entityType || !entityId) return jsonError(400, "entityType and entityId required");
   const table =

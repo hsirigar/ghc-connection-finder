@@ -1,6 +1,6 @@
 // Offline support for the venue (conference Wi-Fi is unreliable): static
-// assets cache-first; pages and plan/card data network-first with cache
-// fallback, so your matches, plan, and QR card still open with no signal.
+// assets cache-first; pages and card data network-first with cache
+// fallback, so your QR card still opens with no signal.
 //
 // Two deliberate limits on what gets cached:
 //
@@ -10,18 +10,20 @@
 //      invisible to the person who uploaded it. Unlocked documents are served
 //      no-store precisely so they do not linger; caching them here would undo
 //      that.
-//   2. Everything owner-scoped that IS cached (matches, plan, profile) is
+//   2. Everything owner-scoped that IS cached (people, profile, card) is
 //      wiped by clearPrivateCaches() on sign-out, because a token-in-URL page
 //      would otherwise still render for the next person holding the device.
 //
 // Bumping CACHE evicts everything the previous version stored, which is how
-// entries cached by v1 (including files) disappear on the next visit.
-const CACHE = "ghc-connect-v2";
+// entries cached by v1 (including files) disappear on the next visit. v3:
+// the GHC matches/plan/directory pages were unlinked, and their cached copies
+// would otherwise keep opening offline, showing a cancelled event.
+const CACHE = "ghc-connect-v3";
 
 // Owner-scoped pages: cached for offline use, purged on sign-out.
-const PRIVATE_PATHS = [/^\/matches\//, /^\/plan\//, /^\/me\//, /^\/people\//, /^\/api\/plan/, /^\/api\/card$/];
+const PRIVATE_PATHS = [/^\/me\//, /^\/people\//, /^\/api\/card$/];
 // Public pages: safe to keep until the cache version changes.
-const PUBLIC_PATHS = [/^\/$/, /^\/c\//, /^\/directory/, /^\/api\/directory\//, /^\/event$/, /^\/about$/];
+const PUBLIC_PATHS = [/^\/$/, /^\/c\//, /^\/about$/];
 
 // Venue Wi-Fi usually does not fail, it hangs: a captive portal or a saturated
 // AP holds the socket open until the browser gives up. A plain .catch() never
