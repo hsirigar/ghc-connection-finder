@@ -3,14 +3,22 @@
 // "My people": the relationship-memory hub. Prioritized follow-ups, per-event
 // debrief, natural-language search, and the list of people you've met. Private
 // to the owner via their access token. See MEMORY-LAYER-SPEC.md.
+//
+// Layout (devlog Phase 46): title and the one primary action on a single row,
+// follow-ups capped at three with the rest behind "show all", and people as a
+// single-column list of rows. The previous version was a stack of tinted boxes
+// and two-column cards that each printed four lines; it read as noise.
 
 import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
-import { Field, Notice, RadioGroup, SubmitButton, TextInput, inputClass } from "@/components/forms";
+import { Field, RadioGroup, SubmitButton, TextInput, inputClass } from "@/components/forms";
 import { TokenSaver } from "@/components/planner";
 import { getLastEvent, setLastEvent } from "@/components/lastEvent";
 
 const ROLES = ["student", "recruiter", "engineer", "founder", "manager", "researcher", "other"] as const;
+// Enough to see what is pressing without the list pushing your people off
+// the first screen.
+const FOLLOWUPS_PREVIEW = 3;
 
 type ContactRow = {
   id: string;
@@ -25,6 +33,15 @@ type ContactRow = {
 type FollowUpRow = { id: string; contactId: string; contactName: string; reason: string; channel: string; draftMessage: string; dueAt: string | null };
 type Summary = { eventName: string; total: number; roleCounts: Record<string, number>; notFollowedUp: number; narrative: string | null };
 
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+}
+
 export default function PeopleHub({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const [contacts, setContacts] = useState<ContactRow[]>([]);
@@ -35,6 +52,8 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
   const [summaryEvent, setSummaryEvent] = useState("");
   const [loaded, setLoaded] = useState<"loading" | "ok" | "notfound">("loading");
   const [reload, setReload] = useState(0);
+  const [allFollowUps, setAllFollowUps] = useState(false);
+  const [narrativeOpen, setNarrativeOpen] = useState(false);
 
   // Add-someone form
   const [showAdd, setShowAdd] = useState(false);
@@ -139,100 +158,95 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
     );
 
   const shown = matchIds ? contacts.filter((c) => matchIds.includes(c.id)) : contacts;
+  const visibleFollowUps = allFollowUps ? followUps : followUps.slice(0, FOLLOWUPS_PREVIEW);
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-2xl space-y-8">
       <TokenSaver token={token} />
-      <div className="rounded-xl bg-accent-50 border border-accent-100 p-6">
-        <h1>My people</h1>
-        <p className="text-sm text-stone-600 mt-1">
-          Everyone you meet at conferences, what you discussed, and who to follow up with. Private to you.
-        </p>
-        <button onClick={openAdd} className="mt-3 rounded-lg bg-accent-700 px-4 py-2 text-sm font-medium text-white hover:bg-accent-800">
-          ＋ Add someone I met
+
+      <header className="flex items-start justify-between gap-4">
+        <div>
+          <h1>My people</h1>
+          <p className="mt-1 text-sm text-stone-500">Who you met, what you talked about, who to follow up with. Private to you.</p>
+        </div>
+        <button onClick={openAdd} className="shrink-0 rounded-lg bg-accent-700 px-4 py-2 text-sm font-medium text-white hover:bg-accent-800">
+          {showAdd ? "Cancel" : "＋ Add"}
         </button>
-      </div>
+      </header>
 
       {showAdd && (
         <form onSubmit={addContact} className="rounded-xl border border-stone-200 bg-white p-5 space-y-4">
           <Field label="Name" required>
-            <TextInput value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />
+            <TextInput value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} autoFocus />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Company">
               <TextInput value={company} onChange={(e) => setCompany(e.target.value)} maxLength={120} />
             </Field>
-            <Field label="LinkedIn (optional)">
-              <TextInput value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} placeholder="https://linkedin.com/in/…" />
+            <Field label="Where you met">
+              <TextInput value={eventName} onChange={(e) => setEventName(e.target.value)} maxLength={80} placeholder="e.g. ODSC West 2026" list="people-events" />
+              <datalist id="people-events">
+                {events.map((ev) => (
+                  <option key={ev} value={ev} />
+                ))}
+              </datalist>
             </Field>
           </div>
-          <Field label="Where you met" hint="Optional. Remembered on this device for the next person you add.">
-            <TextInput
-              value={eventName}
-              onChange={(e) => setEventName(e.target.value)}
-              maxLength={80}
-              placeholder="e.g. ODSC West 2026"
-              list="people-events"
-            />
-            <datalist id="people-events">
-              {events.map((ev) => (
-                <option key={ev} value={ev} />
-              ))}
-            </datalist>
+          <Field label="LinkedIn (optional)">
+            <TextInput value={linkedinUrl} onChange={(e) => setLinkedinUrl(e.target.value)} placeholder="https://linkedin.com/in/…" />
           </Field>
-          <Field label="They are a…">
-            <RadioGroup options={ROLES} value={role} onChange={setRole} labels={{ engineer: "engineer" }} />
+          <Field label="They are a… (optional)">
+            <RadioGroup options={ROLES} value={role} onChange={setRole} />
           </Field>
-          <SubmitButton busy={busy}>Add &amp; open their page</SubmitButton>
+          <SubmitButton busy={busy}>Add person</SubmitButton>
         </form>
       )}
 
       {/* Follow-ups */}
-      <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
-        <h2 className="text-lg font-semibold text-amber-900">✅ To follow up ({followUps.length})</h2>
-        {followUps.length === 0 ? (
-          <p className="text-sm text-stone-500">Nothing pending. Add notes on people you meet and follow-ups appear here.</p>
-        ) : (
-          <div className="space-y-2">
-            {followUps.map((f) => (
-              <div key={f.id} className="rounded-lg border border-stone-200 bg-white p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <Link href={`/people/${token}/${f.contactId}`} className="font-medium text-accent-900 hover:underline">
-                      {f.contactName}
-                    </Link>
-                    <p className="text-sm text-stone-600">{f.reason}</p>
-                    {f.draftMessage && <p className="text-xs text-stone-500 mt-1 italic">Draft: {f.draftMessage}</p>}
-                    <p className="text-xs text-stone-400 mt-0.5">
-                      {[f.channel, f.dueAt ? new Date(f.dueAt).toLocaleDateString() : null].filter(Boolean).join(" · ")}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 gap-2 text-xs">
-                    <button onClick={() => setFollowUpStatus(f.id, "done")} className="rounded bg-green-600 px-2 py-1 text-white">
-                      done
-                    </button>
-                    <button onClick={() => setFollowUpStatus(f.id, "snoozed")} className="text-stone-500 underline">
-                      snooze
-                    </button>
-                  </div>
+      {followUps.length > 0 && (
+        <section className="space-y-2">
+          <h2>
+            To follow up <span className="font-normal text-stone-400">({followUps.length})</span>
+          </h2>
+          <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white">
+            {visibleFollowUps.map((f) => (
+              <li key={f.id} className="flex items-start gap-3 p-3">
+                <button
+                  onClick={() => setFollowUpStatus(f.id, "done")}
+                  aria-label={`Mark follow-up with ${f.contactName} done`}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border border-stone-400 hover:border-accent-600 hover:bg-accent-50"
+                />
+                <div className="min-w-0 flex-1 text-sm">
+                  <Link href={`/people/${token}/${f.contactId}`} className="font-medium text-stone-900 hover:underline">
+                    {f.contactName}
+                  </Link>
+                  <span className="text-stone-600">: {f.reason}</span>
+                  {f.dueAt && <p className="text-xs text-stone-400">by {new Date(f.dueAt).toLocaleDateString()}</p>}
                 </div>
-              </div>
+                <button onClick={() => setFollowUpStatus(f.id, "snoozed")} className="shrink-0 text-xs text-stone-400 hover:text-stone-700">
+                  Snooze
+                </button>
+              </li>
             ))}
-          </div>
-        )}
-      </section>
+          </ul>
+          {followUps.length > FOLLOWUPS_PREVIEW && (
+            <button onClick={() => setAllFollowUps((v) => !v)} className="text-xs font-medium text-accent-800 hover:underline">
+              {allFollowUps ? "Show fewer" : `Show all ${followUps.length}`}
+            </button>
+          )}
+        </section>
+      )}
 
       {/* Per-event debrief */}
       {summary && summary.total > 0 && (
-        <section className="rounded-xl border border-stone-200 bg-white p-5 space-y-2">
+        <section className="space-y-1 rounded-xl bg-stone-50 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold text-stone-700">📊 {summary.eventName}</h2>
-            {events.length > 1 && (
+            {events.length > 1 ? (
               <select
                 aria-label="Event to debrief"
                 value={summary.eventName}
                 onChange={(e) => setSummaryEvent(e.target.value)}
-                className="rounded-lg border border-stone-300 bg-white px-2 py-1 text-sm"
+                className="rounded-lg border border-stone-300 bg-white px-2 py-1 text-sm font-medium"
               >
                 {events.map((ev) => (
                   <option key={ev} value={ev}>
@@ -240,56 +254,82 @@ export default function PeopleHub({ params }: { params: Promise<{ token: string 
                   </option>
                 ))}
               </select>
+            ) : (
+              <h3>{summary.eventName}</h3>
             )}
+            <p className="text-xs text-stone-500">
+              {summary.total} {summary.total === 1 ? "person" : "people"} · {summary.notFollowedUp} not followed up
+            </p>
           </div>
-          <div className="flex flex-wrap gap-2 text-sm">
-            {Object.entries(summary.roleCounts).map(([r, n]) => (
-              <span key={r} className="rounded-full bg-accent-100 text-accent-800 px-3 py-1">
-                {n} {r}
-                {n > 1 ? "s" : ""}
-              </span>
-            ))}
-            <span className="rounded-full bg-amber-100 text-amber-800 px-3 py-1">{summary.notFollowedUp} not yet followed up</span>
-          </div>
-          {summary.narrative && <p className="text-sm text-stone-600">{summary.narrative}</p>}
+          {/* The AI narrative runs to a paragraph; three lines is the gist. */}
+          {summary.narrative && (
+            <>
+              <p className={`text-sm text-stone-600 ${narrativeOpen ? "" : "line-clamp-3"}`}>{summary.narrative}</p>
+              <button onClick={() => setNarrativeOpen((v) => !v)} className="text-xs font-medium text-accent-800 hover:underline">
+                {narrativeOpen ? "Less" : "More"}
+              </button>
+            </>
+          )}
         </section>
       )}
 
-
       {/* People list + search */}
       <section className="space-y-3">
-        <h2>👥 People ({contacts.length})</h2>
-        <form onSubmit={runSearch} className="flex gap-2">
-          <input
-            className={inputClass}
-            placeholder={`Ask: "interested in healthcare AI", "people I haven't followed up"…`}
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              if (!e.target.value) setMatchIds(null);
-            }}
-          />
-          <button className="shrink-0 rounded-lg border border-stone-300 bg-white px-4 text-sm text-accent-800 hover:border-accent-400" disabled={searching}>
-            {searching ? "…" : "Search"}
-          </button>
-        </form>
-        {matchIds && <p className="text-xs text-stone-500">{shown.length} match this search. <button onClick={() => { setMatchIds(null); setQuery(""); }} className="underline">clear</button></p>}
-        {contacts.length === 0 && <Notice kind="info">No one yet. Tap &quot;Add someone I met&quot; after your next conversation.</Notice>}
-        <div className="grid gap-3 sm:grid-cols-2">
-          {shown.map((c) => (
-            <Link key={c.id} href={`/people/${token}/${c.id}`} className="block rounded-xl border border-stone-200 bg-white p-4 hover:border-accent-400 transition">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="font-medium text-accent-900">{c.name}</p>
-                  <p className="text-xs text-stone-500">{[c.roleLabel, c.company, c.eventName].filter(Boolean).join(" · ")}</p>
-                </div>
-                {c.openFollowUps > 0 && <span className="shrink-0 rounded-full bg-amber-100 text-amber-800 text-xs px-2 py-0.5">{c.openFollowUps} to do</span>}
-              </div>
-              {c.lastNote && <p className="text-sm text-stone-600 mt-2 line-clamp-2">{c.lastNote}</p>}
-              <p className="text-xs text-stone-400 mt-1">{c.interactionCount} note{c.interactionCount === 1 ? "" : "s"}</p>
-            </Link>
-          ))}
-        </div>
+        <h2>
+          People <span className="font-normal text-stone-400">({contacts.length})</span>
+        </h2>
+        {contacts.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500">
+            No one yet. Tap <strong>＋ Add</strong> after your next conversation.
+          </div>
+        ) : (
+          <>
+            <form onSubmit={runSearch} className="flex gap-2">
+              <input
+                className={inputClass}
+                placeholder={`Search, e.g. "works on healthcare AI"`}
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  if (!e.target.value) setMatchIds(null);
+                }}
+              />
+              <button className="shrink-0 rounded-lg border border-stone-300 bg-white px-4 text-sm text-accent-800 hover:border-accent-400" disabled={searching}>
+                {searching ? "…" : "Search"}
+              </button>
+            </form>
+            {matchIds && (
+              <p className="text-xs text-stone-500">
+                {shown.length} {shown.length === 1 ? "match" : "matches"}.{" "}
+                <button
+                  onClick={() => {
+                    setMatchIds(null);
+                    setQuery("");
+                  }}
+                  className="underline"
+                >
+                  Clear
+                </button>
+              </p>
+            )}
+            <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white">
+              {shown.map((c) => (
+                <li key={c.id}>
+                  <Link href={`/people/${token}/${c.id}`} className="flex items-center gap-3 p-3 transition hover:bg-stone-50">
+                    <div aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-100 text-sm font-semibold text-accent-800">
+                      {initials(c.name)}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-stone-900">{c.name}</p>
+                      <p className="truncate text-xs text-stone-500">{[c.company, c.eventName].filter(Boolean).join(" · ") || c.lastNote || "No notes yet"}</p>
+                    </div>
+                    {c.openFollowUps > 0 && <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{c.openFollowUps} to do</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
     </div>
   );

@@ -3,6 +3,12 @@
 // One person's page: identity, add-a-note (dictate or type) with AI
 // structuring, the interaction timeline, on-demand "Recall" memory refresher,
 // follow-ups, and prep-from-a-pasted-bio. Private to the owner.
+//
+// Layout (devlog Phase 46): a quiet header, then three tabs. Everything used to
+// be stacked as seven differently coloured boxes, so opening a person meant
+// scrolling past AI panels to find the one thing you came for (usually: add a
+// note, or see what you owe them). Notes is the default tab because that is
+// the action you take straight after a conversation.
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,15 +26,16 @@ type Interaction = { id: string; kind: string; rawText: string; structured: Stru
 type FollowUp = { id: string; reason: string; channel: string; draftMessage: string; dueAt: string | null; status: string };
 type Contact = { id: string; name: string; company: string | null; roleLabel: string | null; linkedinUrl: string | null; eventName: string; bio: string | null; recallSummary: string | null; report: string | null };
 type ChatMsg = { role: "user" | "assistant"; content: string };
+type Tab = "notes" | "insights" | "prep";
 
 const KIND_LABELS: Record<string, string> = {
-  met: "🤝 met",
-  coffee: "☕ coffee",
-  referral: "🔁 referral",
-  intro: "👋 intro",
-  message: "💬 message",
-  note: "📝 note",
-  other: "• other",
+  met: "Met",
+  coffee: "Coffee",
+  referral: "Referral",
+  intro: "Intro",
+  message: "Message",
+  note: "Note",
+  other: "Other",
 };
 
 // A failing route does not always answer in JSON, and parsing an empty body
@@ -43,6 +50,17 @@ async function readJson(res: Response): Promise<Record<string, unknown>> {
   }
 }
 
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+}
+
+const linkButton = "text-xs font-medium text-accent-800 hover:underline disabled:opacity-40";
+
 export default function ContactDetail({ params }: { params: Promise<{ token: string; contactId: string }> }) {
   const { token, contactId } = use(params);
   const router = useRouter();
@@ -54,6 +72,8 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
   const [interactions, setInteractions] = useState<Interaction[]>([]);
   const [followUps, setFollowUps] = useState<FollowUp[]>([]);
   const [state, setState] = useState<"loading" | "ok" | "notfound">("loading");
+  const [tab, setTab] = useState<Tab>("notes");
+  const [showDone, setShowDone] = useState(false);
 
   const [note, setNote] = useState("");
   const [savingNote, setSavingNote] = useState(false);
@@ -118,6 +138,7 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
 
   async function getReport() {
     setReportBusy(true);
+    setAiError(null);
     const res = await fetch(`/api/people/${contactId}/report?token=${encodeURIComponent(token)}`, { method: "POST" });
     const d = await readJson(res);
     setReportBusy(false);
@@ -138,9 +159,9 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: next }),
     });
-    const d = await res.json();
+    const d = await readJson(res);
     setChatBusy(false);
-    setChat([...next, { role: "assistant", content: res.ok ? d.reply : d.error ?? "Something went wrong." }]);
+    setChat([...next, { role: "assistant", content: res.ok ? (d.reply as string) : ((d.error as string) ?? "Something went wrong.") }]);
   }
 
   async function getRecall() {
@@ -218,221 +239,259 @@ export default function ContactDetail({ params }: { params: Promise<{ token: str
       </div>
     );
 
+  const firstName = contact.name.split(" ")[0];
+  const openFollowUps = followUps.filter((f) => f.status !== "done");
+  const doneFollowUps = followUps.filter((f) => f.status === "done");
+  const subtitle = [contact.roleLabel, contact.company].filter(Boolean).join(" at ");
+  const TABS: { id: Tab; label: string }[] = [
+    { id: "notes", label: interactions.length ? `Notes (${interactions.length})` : "Notes" },
+    { id: "insights", label: "Ask AI" },
+    { id: "prep", label: "Prep" },
+  ];
+
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <Link href={`/people/${token}`} className="text-sm text-accent-800 underline">
-        ← All my people
+      <Link href={`/people/${token}`} className="text-sm text-stone-500 hover:text-accent-800">
+        ← My people
       </Link>
 
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1>{contact.name}</h1>
-          <p className="text-sm text-stone-600">{[contact.roleLabel, contact.company, contact.eventName && `met at ${contact.eventName}`].filter(Boolean).join(" · ")}</p>
-          {contact.linkedinUrl && (
-            <a href={contact.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-accent-800 underline">
-              LinkedIn ↗
-            </a>
-          )}
+      {/* Header */}
+      <header className="flex items-center gap-4">
+        <div aria-hidden className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent-100 text-lg font-semibold text-accent-800">
+          {initials(contact.name)}
         </div>
-        <button onClick={remove} className="text-xs text-red-600 underline">
-          delete
-        </button>
-      </div>
+        <div className="min-w-0">
+          <h1 className="truncate">{contact.name}</h1>
+          <p className="text-sm text-stone-600">
+            {[subtitle, contact.eventName && `Met at ${contact.eventName}`].filter(Boolean).join(" · ")}
+            {contact.linkedinUrl && (
+              <>
+                {(subtitle || contact.eventName) && " · "}
+                <a href={contact.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-accent-800 hover:underline">
+                  LinkedIn ↗
+                </a>
+              </>
+            )}
+          </p>
+        </div>
+      </header>
 
-      {/* Add a note */}
-      <section className="rounded-2xl border-2 border-accent-300 bg-accent-50 p-4 space-y-3">
-        <h2 className="font-semibold text-base text-accent-900">🎙 Capture what happened</h2>
-        <VoiceNote token={token} onTranscript={(t) => setNote((n) => (n ? `${n} ${t}` : t))} />
-        <TextArea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={4000} placeholder="What did you talk about? Any commitments or next steps?" />
-        <button onClick={saveNote} disabled={savingNote || !note.trim()} className="rounded-lg bg-accent-700 px-4 py-2 text-sm font-medium text-white hover:bg-accent-800 disabled:opacity-50">
-          {savingNote ? "Saving & analyzing…" : "Save note"}
-        </button>
-      </section>
+      {/* Tabs */}
+      <nav role="tablist" className="flex gap-1 border-b border-stone-200">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium transition ${
+              tab === t.id ? "border-accent-700 text-accent-900" : "border-transparent text-stone-500 hover:text-stone-800"
+            }`}
+          >
+            {t.label}
+            {t.id === "notes" && openFollowUps.length > 0 && (
+              <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">{openFollowUps.length} to do</span>
+            )}
+          </button>
+        ))}
+      </nav>
 
-      {/* Follow-ups */}
-      {followUps.length > 0 && (
-        <section className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
-          <h2 className="font-semibold text-sm text-amber-900">✅ Follow-ups ({followUps.filter((f) => f.status !== "done").length} open)</h2>
-          {followUps.map((f) => (
-            <div key={f.id} className={`rounded-lg border p-3 text-sm ${f.status === "done" ? "border-green-200 bg-green-50" : "border-stone-200 bg-white"}`}>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className={f.status === "done" ? "line-through text-stone-400" : ""}>{f.reason}</p>
-                  {f.draftMessage && <p className="text-xs text-stone-500 mt-1 italic">Draft: {f.draftMessage}</p>}
-                  <p className="text-xs text-stone-400">{[f.channel, f.dueAt ? new Date(f.dueAt).toLocaleDateString() : null].filter(Boolean).join(" · ")}</p>
+      {aiError && <p className="text-sm text-rose-700">{aiError}</p>}
+
+      {tab === "notes" && (
+        <div className="space-y-6">
+          {/* Follow-ups: open ones only; finished ones fold away. */}
+          {followUps.length > 0 && (
+            <section className="space-y-2">
+              <h3 className="text-stone-800">To do</h3>
+              {openFollowUps.length === 0 && <p className="text-sm text-stone-500">All caught up with {firstName}.</p>}
+              {openFollowUps.map((f) => (
+                <div key={f.id} className="flex items-start gap-3 rounded-lg border border-stone-200 border-l-4 border-l-amber-400 bg-white p-3 text-sm">
+                  <button
+                    onClick={() => followUpStatus(f.id, "done")}
+                    aria-label="Mark done"
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border border-stone-400 hover:border-accent-600 hover:bg-accent-50"
+                  />
+                  <div className="min-w-0">
+                    <p>{f.reason}</p>
+                    {f.draftMessage && <p className="mt-1 text-xs text-stone-500">Draft: {f.draftMessage}</p>}
+                    {(f.channel || f.dueAt) && (
+                      <p className="mt-0.5 text-xs text-stone-400">{[f.channel, f.dueAt ? new Date(f.dueAt).toLocaleDateString() : null].filter(Boolean).join(" · ")}</p>
+                    )}
+                  </div>
                 </div>
-                <button onClick={() => followUpStatus(f.id, f.status === "done" ? "open" : "done")} className="shrink-0 text-xs text-accent-800 underline">
-                  {f.status === "done" ? "undo" : "done"}
+              ))}
+              {doneFollowUps.length > 0 && (
+                <button onClick={() => setShowDone((v) => !v)} className={linkButton}>
+                  {showDone ? "Hide done" : `Show ${doneFollowUps.length} done`}
                 </button>
-              </div>
+              )}
+              {showDone &&
+                doneFollowUps.map((f) => (
+                  <div key={f.id} className="flex items-start justify-between gap-3 px-3 text-sm">
+                    <p className="text-stone-400 line-through">{f.reason}</p>
+                    <button onClick={() => followUpStatus(f.id, "open")} className={linkButton}>
+                      undo
+                    </button>
+                  </div>
+                ))}
+            </section>
+          )}
+
+          {/* Add a note */}
+          <section className="space-y-2 rounded-xl border border-stone-200 bg-white p-4">
+            <h3 className="text-stone-800">Add a note</h3>
+            <TextArea value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={4000} placeholder="What did you talk about? Any commitments or next steps?" />
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <VoiceNote token={token} onTranscript={(t) => setNote((n) => (n ? `${n} ${t}` : t))} />
+              <button
+                onClick={saveNote}
+                disabled={savingNote || !note.trim()}
+                className="rounded-lg bg-accent-700 px-4 py-2 text-sm font-medium text-white hover:bg-accent-800 disabled:opacity-50"
+              >
+                {savingNote ? "Saving…" : "Save note"}
+              </button>
             </div>
-          ))}
+          </section>
+
+          {/* Timeline: newest first. On a phone the latest conversation is the
+              one you came for, so it should not sit at the bottom. */}
+          <section className="space-y-3">
+            <h3 className="text-stone-800">History</h3>
+            {interactions.length === 0 ? (
+              <p className="text-sm text-stone-500">No notes yet. Your first one goes above.</p>
+            ) : (
+              <ol className="relative ml-1.5 space-y-5 border-l border-stone-200">
+                {interactions.map((i) => {
+                  const d = new Date(i.createdAt);
+                  const days = Math.floor((renderedAt - d.getTime()) / 86_400_000);
+                  const ago = days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+                  return (
+                    <li key={i.id} className="relative pl-5">
+                      <span aria-hidden className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-accent-400" />
+                      <p className="text-xs text-stone-400">
+                        {KIND_LABELS[i.kind] ?? "Note"} · {d.toLocaleDateString(undefined, { month: "short", day: "numeric" })} · {ago}
+                      </p>
+                      {/* The heading line. The AI summary when there is one;
+                          otherwise the note's own first line, so an entry is
+                          never blank when the AI was unavailable. */}
+                      <p className="mt-0.5 text-sm text-stone-800">{i.structured?.summary || i.rawText.split("\n")[0].slice(0, 120)}</p>
+                      {/* Commitments stay visible: they are the only part of a
+                          note that is an obligation rather than a record. */}
+                      {i.structured?.commitments && i.structured.commitments.length > 0 && (
+                        <p className="mt-1 text-xs text-amber-800">Promised: {i.structured.commitments.join("; ")}</p>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setOpenNotes((o) => ({ ...o, [i.id]: !o[i.id] }))}
+                        aria-expanded={Boolean(openNotes[i.id])}
+                        className={`mt-1 ${linkButton}`}
+                      >
+                        {openNotes[i.id] ? "Hide full note" : "Full note"}
+                      </button>
+                      {openNotes[i.id] && (
+                        <div className="mt-2 rounded-lg bg-stone-50 p-3">
+                          <p className="whitespace-pre-wrap text-sm text-stone-700">{i.rawText}</p>
+                          {i.structured?.topics && i.structured.topics.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-1">
+                              {i.structured.topics.map((t) => (
+                                <span key={t} className="rounded-full bg-white px-2 py-0.5 text-xs text-stone-600 ring-1 ring-stone-200">
+                                  {t}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </section>
+        </div>
+      )}
+
+      {tab === "insights" && (
+        <div className="space-y-6">
+          {/* Ask about this person */}
+          <section className="space-y-3">
+            <h3 className="text-stone-800">Ask about {firstName}</h3>
+            {chat.length === 0 && <p className="text-xs text-stone-500">Answered from your notes only. Try &quot;What did they ask me to do?&quot;</p>}
+            {chat.length > 0 && (
+              <div className="max-h-80 space-y-2 overflow-y-auto">
+                {chat.map((m, i) => (
+                  <div key={i} className={`rounded-lg px-3 py-2 text-sm ${m.role === "user" ? "ml-8 bg-accent-50" : "mr-8 bg-stone-100"}`}>
+                    {m.content}
+                  </div>
+                ))}
+                {chatBusy && <p className="mr-8 text-xs text-stone-400">thinking…</p>}
+              </div>
+            )}
+            <form onSubmit={sendChat} className="flex gap-2">
+              <input className={inputClass} value={chatInput} onChange={(e) => setChatInput(e.target.value)} maxLength={2000} placeholder="Ask a question…" />
+              <button disabled={chatBusy || !chatInput.trim()} className="shrink-0 rounded-lg bg-accent-700 px-4 text-sm text-white disabled:opacity-50">
+                Ask
+              </button>
+            </form>
+          </section>
+
+          <section className="space-y-1 border-t border-stone-200 pt-5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-stone-800">Quick recall</h3>
+              <button onClick={getRecall} disabled={recallBusy || interactions.length === 0} className={linkButton}>
+                {recallBusy ? "thinking…" : recall ? "Refresh" : "Generate"}
+              </button>
+            </div>
+            <p className={recall ? "text-sm text-stone-700" : "text-xs text-stone-500"}>
+              {recall ?? (interactions.length === 0 ? "Add a note first; recall is built from your notes." : "A few lines to jog your memory before you reach out.")}
+            </p>
+          </section>
+
+          <section className="space-y-1 border-t border-stone-200 pt-5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-stone-800">Full report</h3>
+              <button onClick={getReport} disabled={reportBusy} className={linkButton}>
+                {reportBusy ? "assembling…" : report ? "Refresh" : "Generate"}
+              </button>
+            </div>
+            {report ? (
+              <pre className="whitespace-pre-wrap font-sans text-sm text-stone-700">{report}</pre>
+            ) : (
+              <p className="text-xs text-stone-500">Background, what you discussed, commitments, next step.</p>
+            )}
+          </section>
+        </div>
+      )}
+
+      {tab === "prep" && (
+        <section className="space-y-3">
+          <p className="text-sm text-stone-600">
+            Seeing {firstName} again? Upload their LinkedIn PDF (on their profile: More → Save to PDF) or paste what you know, and get
+            talking points. We extract the text, discard the PDF, and never fetch LinkedIn directly.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="cursor-pointer rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm text-accent-800 hover:border-accent-500">
+              {pdfBusy ? "Reading PDF…" : "Upload LinkedIn PDF"}
+              <input type="file" accept="application/pdf" className="hidden" disabled={pdfBusy} onChange={(e) => e.target.files?.[0] && uploadPdf(e.target.files[0])} />
+            </label>
+            {pdfMsg && <span className="text-xs text-stone-500">{pdfMsg}</span>}
+          </div>
+          <textarea className={inputClass} rows={5} value={bio} onChange={(e) => setBio(e.target.value)} maxLength={100000} placeholder="…or paste a bio / notes about their background" />
+          <button onClick={getPrep} disabled={prepBusy} className="rounded-lg bg-accent-700 px-4 py-2 text-sm font-medium text-white hover:bg-accent-800 disabled:opacity-50">
+            {prepBusy ? "thinking…" : "Get talking points"}
+          </button>
+          {prep && <div className="whitespace-pre-wrap rounded-lg bg-accent-50 p-3 text-sm text-stone-700">{prep}</div>}
         </section>
       )}
 
-      {/* Recall */}
-      <section className="rounded-xl border border-accent-200 bg-accent-50/60 p-4 space-y-2">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-sm text-accent-900">🧠 Recall</h2>
-          <button onClick={getRecall} disabled={recallBusy || interactions.length === 0} className="text-xs text-accent-800 underline disabled:opacity-40">
-            {recallBusy ? "thinking…" : recall ? "refresh" : "generate"}
-          </button>
-        </div>
-        {recall ? (
-          <p className="text-sm text-stone-700">{recall}</p>
-        ) : (
-          <p className="text-xs text-stone-500">Generated from your notes.</p>
-        )}
-      </section>
-
-      {/* Organized report */}
-      <section className="rounded-xl border border-accent-200 bg-white p-4 space-y-2">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-sm text-accent-900">📋 Full report</h2>
-          <button
-            onClick={getReport}
-            disabled={reportBusy}
-            className="text-xs text-accent-800 underline disabled:opacity-40"
-          >
-            {reportBusy ? "assembling…" : report ? "refresh" : "generate"}
-          </button>
-        </div>
-        {report ? (
-          <pre className="whitespace-pre-wrap font-sans text-sm text-stone-700">{report}</pre>
-        ) : (
-          <p className="text-xs text-stone-500">Background, what you discussed, commitments, next step.</p>
-        )}
-      </section>
-
-      {/* Ask about this person */}
-      <section className="rounded-xl border border-accent-200 bg-white p-4 space-y-3">
-        <h2 className="font-semibold text-sm text-accent-900">💬 Ask about {contact.name.split(" ")[0]}</h2>
-        {chat.length === 0 && (
-          <p className="text-xs text-stone-500">Answered from your notes only. &quot;What did they ask me to do?&quot;</p>
-        )}
-        {chat.length > 0 && (
-          <div className="space-y-2 max-h-80 overflow-y-auto">
-            {chat.map((m, i) => (
-              <div key={i} className={`rounded-lg px-3 py-2 text-sm ${m.role === "user" ? "bg-accent-50 border border-accent-100 ml-8" : "bg-stone-50 border border-stone-100 mr-8"}`}>
-                {m.content}
-              </div>
-            ))}
-            {chatBusy && <p className="text-xs text-stone-400 mr-8">thinking…</p>}
-          </div>
-        )}
-        <form onSubmit={sendChat} className="flex gap-2">
-          <input
-            className={inputClass}
-            value={chatInput}
-            onChange={(e) => setChatInput(e.target.value)}
-            maxLength={2000}
-            placeholder="Ask a question…"
-          />
-          <button disabled={chatBusy || !chatInput.trim()} className="shrink-0 rounded-lg bg-accent-700 px-4 text-sm text-white disabled:opacity-50">
-            Ask
-          </button>
-        </form>
-      </section>
-
-      {/* Timeline: chronological flow, oldest at top -> newest at bottom,
-          dots on a connecting rail so the relationship reads as a story. */}
-      <section className="space-y-3">
-        <h2 className="font-semibold text-sm text-stone-500 uppercase tracking-wide">🕐 Timeline</h2>
-        {interactions.length === 0 ? (
-          <p className="text-sm text-stone-500">No notes yet.</p>
-        ) : (
-          <ol className="relative ml-2 border-l-2 border-accent-200">
-            {[...interactions].reverse().map((i, idx, arr) => {
-              const isLatest = idx === arr.length - 1;
-              const d = new Date(i.createdAt);
-              const days = Math.floor((renderedAt - d.getTime()) / 86_400_000);
-              const ago = days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
-              return (
-                <li key={i.id} className={`relative pl-6 ${isLatest ? "pb-1" : "pb-6"}`}>
-                  <span
-                    aria-hidden
-                    className={`absolute -left-[9px] top-1.5 h-4 w-4 rounded-full border-2 ${
-                      isLatest ? "border-accent-600 bg-accent-600 ring-4 ring-accent-100" : "border-accent-300 bg-white"
-                    }`}
-                  />
-                  <p className="text-xs text-stone-400">
-                    <span className="font-medium text-stone-600">{KIND_LABELS[i.kind] ?? "📝 note"}</span>
-                    {" · "}
-                    {d.toLocaleDateString(undefined, { month: "short", day: "numeric" })} · {ago}
-                    {isLatest && <span className="ml-2 rounded-full bg-accent-100 px-2 py-0.5 text-accent-700">latest</span>}
-                  </p>
-                  <div className="mt-1 rounded-lg border border-stone-200 bg-white p-3">
-                    {/* The heading line. The AI summary when there is one;
-                        otherwise the note's own first line, so an entry is
-                        never blank when the AI was unavailable. */}
-                    <p className="text-sm font-medium">
-                      {i.structured?.summary || i.rawText.split("\n")[0].slice(0, 120)}
-                    </p>
-
-                    {/* Commitments stay visible: they are the only part of a
-                        note that is an obligation rather than a record. */}
-                    {i.structured?.commitments && i.structured.commitments.length > 0 && (
-                      <p className="mt-1 text-xs text-amber-800">Commitments: {i.structured.commitments.join("; ")}</p>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => setOpenNotes((o) => ({ ...o, [i.id]: !o[i.id] }))}
-                      aria-expanded={Boolean(openNotes[i.id])}
-                      className="mt-2 text-xs text-accent-800 underline"
-                    >
-                      {openNotes[i.id] ? "Hide note" : "Read the note"}
-                    </button>
-
-                    {openNotes[i.id] && (
-                      <div className="mt-2 border-t border-stone-200 pt-2">
-                        <p className="whitespace-pre-wrap text-sm text-stone-700">{i.rawText}</p>
-                        {i.structured?.topics && i.structured.topics.length > 0 && (
-                          <div className="mt-2 flex flex-wrap gap-1">
-                            {i.structured.topics.map((t) => (
-                              <span key={t} className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-600">
-                                {t}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </section>
-
-      {/* Prep from pasted bio */}
-      <section className="rounded-xl border border-stone-200 bg-stone-50 p-4 space-y-2">
-        <h2 className="font-semibold text-sm text-stone-700">🎯 Prep to talk to them</h2>
-        <p className="text-xs text-stone-500">
-          Upload their LinkedIn PDF (on their profile: More → Save to PDF) or paste anything you know. We extract the
-          text, discard the PDF, and never fetch LinkedIn directly.
-        </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="cursor-pointer rounded-lg border border-accent-300 bg-white px-3 py-1.5 text-sm text-accent-800 hover:border-accent-500">
-            {pdfBusy ? "Reading PDF…" : "Upload LinkedIn PDF"}
-            <input
-              type="file"
-              accept="application/pdf"
-              className="hidden"
-              disabled={pdfBusy}
-              onChange={(e) => e.target.files?.[0] && uploadPdf(e.target.files[0])}
-            />
-          </label>
-          {pdfMsg && <span className="text-xs text-stone-500">{pdfMsg}</span>}
-        </div>
-        <textarea className={inputClass} rows={4} value={bio} onChange={(e) => setBio(e.target.value)} maxLength={100000} placeholder="…or paste a bio / notes about their background" />
-        <button onClick={getPrep} disabled={prepBusy} className="rounded-lg border border-accent-300 bg-white px-4 py-2 text-sm font-medium text-accent-800 hover:border-accent-500 disabled:opacity-50">
-          {prepBusy ? "thinking…" : "Get talking points"}
+      {/* Destructive action lives at the bottom, away from the name, so it is
+          never the first thing a thumb lands on. */}
+      <div className="border-t border-stone-200 pt-4">
+        <button onClick={remove} className="text-xs text-stone-400 hover:text-red-600 hover:underline">
+          Delete {firstName} and all notes
         </button>
-        {aiError && <p className="text-sm text-rose-700">{aiError}</p>}
-        {prep && <div className="text-sm text-stone-700 whitespace-pre-wrap rounded-lg bg-accent-50 border border-accent-100 p-3">{prep}</div>}
-      </section>
+      </div>
     </div>
   );
 }
