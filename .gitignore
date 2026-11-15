@@ -43,3 +43,15 @@ next-env.d.ts
 # local SQLite database
 prisma/*.db
 prisma/*.db-journal
+
+# private docs (local only, never public)
+OPERATIONS.md
+INTERVIEW-PREP.md
+PRODUCT-ROADMAP.md
+MEMORY-LAYER-SPEC.md
+SECURITY.md
+devlog.md
+ARCHITECTURE.md
+EVALUATION.md
+CLAUDE.md
+AGENTS.md
