@@ -4,7 +4,7 @@ import { deletionEmail, profileUpdateEmail, sendEmail, verificationEmail } from 
 import { newVerificationToken } from "./tokens";
 import { track } from "./track";
 
-// Email-verification + deletion-confirmation flows (spec §6, §7). No accounts
+// Email-verification + deletion-confirmation flows. No accounts
 // or passwords anywhere: possession of the emailed link is the identity proof.
 
 export type EntityType = "attendee" | "speaker" | "company";
@@ -90,7 +90,7 @@ export async function consumeToken(token: string): Promise<ConsumeResult> {
   const entityType = t.entityType as EntityType;
 
   if (t.purpose === "delete_data") {
-    // Hard delete (spec §7 data-deletion). Sessions/match results cascade.
+    // Hard delete. Sessions/match results cascade.
     if (entityType === "attendee") await prisma.attendee.delete({ where: { id: t.entityId } }).catch(() => {});
     if (entityType === "speaker") await prisma.speaker.delete({ where: { id: t.entityId } }).catch(() => {});
     if (entityType === "company") await prisma.company.delete({ where: { id: t.entityId } }).catch(() => {});

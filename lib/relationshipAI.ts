@@ -1,10 +1,10 @@
 import type { Attendee } from "@prisma/client";
 import { fromJson } from "./serialize";
 
-// AI helpers for the relationship-memory layer (see MEMORY-LAYER-SPEC.md).
+// AI helpers for the relationship-memory layer.
 // All calls go to Groq with the existing GROQ_API_KEY.
 // Everything degrades gracefully to null/empty when the key is absent, so the
-// layer still works (just without the AI polish) — same posture as the rest
+// layer still works (just without the AI polish), the same posture as the rest
 // of the app.
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";

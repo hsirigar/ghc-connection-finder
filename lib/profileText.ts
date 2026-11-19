@@ -1,7 +1,7 @@
 import type { Attendee, Company, Session, Speaker } from "@prisma/client";
 import { fromJson } from "./serialize";
 
-// Builders for the text that gets embedded per entity (spec §4 step 2).
+// Builders for the text that gets embedded per entity.
 // Kept in one module so the "what does similarity mean" definition is auditable.
 //
 // Two rules learned from tuning on real catalog data:
@@ -54,7 +54,7 @@ export function sessionEmbeddingText(s: Session): string {
     .join(". ");
 }
 
-/** Speaker-level text = profile + all of their sessions (spec §12: speaker vs session matches are distinct). */
+/** Speaker-level text = profile + all of their sessions (speaker and session matches are distinct). */
 export function speakerEmbeddingText(sp: Speaker & { sessions: Session[] }): string {
   return [
     [sp.name, sp.title, sp.company].filter(Boolean).join(", "),

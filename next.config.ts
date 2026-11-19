@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   // These ship native/bundled engines (Prisma query engine, transformers.js
   // onnxruntime, unpdf's pdf.js) that must not go through the compiler bundler.
   serverExternalPackages: ["@prisma/client", "@huggingface/transformers", "unpdf"],
-  // GHC 26 was cancelled and the app went general (devlog Phase 45). The
+  // GHC 26 was cancelled and the app went general. The
   // GHC-only pages are unlinked, not deleted; these keep every old link,
   // emailed or bookmarked, landing somewhere useful. Temporary (307) so a
   // future per-event catalog can reclaim the paths. /c/<slug> is never

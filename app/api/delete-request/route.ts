@@ -7,7 +7,7 @@ import { issueDeletion } from "@/lib/verification";
 
 const schema = z.object({ email: z.string().trim().toLowerCase().email() });
 
-// POST /api/delete-request - self-serve data deletion (spec §7). A
+// POST /api/delete-request - self-serve data deletion. A
 // confirmation link goes to the email on file; the response is identical
 // whether or not the email exists, to avoid enumeration.
 export async function POST(req: Request) {

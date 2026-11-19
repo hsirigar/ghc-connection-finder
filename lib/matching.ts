@@ -12,10 +12,10 @@ import { seekingJob } from "./questionnaire";
 import { bytesToEmbedding, embeddingToBytes, fromJson } from "./serialize";
 import { visibleCompanyWhere, visibleSpeakerWhere } from "./visibility";
 
-// The matching engine (spec §4, §12). Runs as a batch over one attendee or
+// The matching engine. Runs as a batch over one attendee or
 // everyone; in-memory brute-force cosine similarity, which at low-thousands of
 // 384-dim vectors is a few milliseconds - a vector DB would be pure overhead
-// (spec §7).
+//.
 
 export type SessionMatch = { sessionId: string; speakerId: string; percent: number; why: string };
 export type SpeakerMatch = { speakerId: string; percent: number; why: string };
@@ -23,11 +23,11 @@ export type PersonMatch = { attendeeId: string; percent: number; why: string; ic
 export type CompanyMatch = { companyId: string; percent: number; why: string; prepBlurb: string };
 
 // LLM polish (when enabled) only touches the strongest few matches per
-// category, keeping API usage proportional to shortlist size (spec §4).
+// category, keeping API usage proportional to shortlist size.
 const LLM_POLISH_TOP_N = 8;
 
-// rolesSeeking -> compatible company seniorityLevels (hard filter, spec §4
-// step 1). "other" on either side is treated as compatible-with-anything.
+// rolesSeeking -> compatible company seniorityLevels (hard filter).
+// "other" on either side is treated as compatible-with-anything.
 const SENIORITY_COMPAT: Record<string, string[]> = {
   internship: ["intern", "other"],
   new_grad: ["new_grad", "other"],
@@ -85,14 +85,14 @@ export async function refreshSpeakerEmbedding(speakerId: string): Promise<void> 
 export async function computeMatchesForAttendee(attendeeId: string): Promise<void> {
   const me = await prisma.attendee.findUnique({ where: { id: attendeeId } });
   // Matches are only computed for verified attendees (verification is the
-  // gate that makes a submission "real", spec §6).
+  // gate that makes a submission "real").
   if (!me || !me.emailVerified) return;
 
   await ensureCatalogEmbeddings();
   const myVec = await ensureAttendeeEmbedding(attendeeId);
   const threshold = matchThresholdPercent();
 
-  // --- Candidate pools with hard filters applied in the query (spec §4/§5) ---
+  // --- Candidate pools with hard filters applied in the query ---
   const [speakers, allCompanies, people] = await Promise.all([
     prisma.speaker.findMany({ where: visibleSpeakerWhere, include: { sessions: true } }),
     // Company matches go to anyone actively job-seeking: the rich
@@ -101,7 +101,7 @@ export async function computeMatchesForAttendee(attendeeId: string): Promise<voi
     seekingJob(fromJson(me.goals)) || me.roleType === "student" || me.roleType === "career_switcher"
       ? prisma.company.findMany({ where: visibleCompanyWhere })
       : Promise.resolve([]),
-    // People matches require contact_visible on BOTH sides (spec §5).
+    // People matches require contact_visible on BOTH sides.
     me.contactVisible
       ? prisma.attendee.findMany({
           where: { contactVisible: true, emailVerified: true, flagged: false, id: { not: me.id } },
@@ -126,7 +126,7 @@ export async function computeMatchesForAttendee(attendeeId: string): Promise<voi
       .filter((x) => x.percent >= threshold)
       .sort((a, b) => b.percent - a.percent);
 
-  // §12: no fixed top-k - everything above the threshold is shown.
+  // No fixed top-k: everything above the threshold is shown.
   const speakerMatches: SpeakerMatch[] = scored(speakers, (sp) => bytesToEmbedding(sp.embedding)).map(
     ({ item, percent }) => ({ speakerId: item.id, percent, why: speakerWhy(me, item) })
   );

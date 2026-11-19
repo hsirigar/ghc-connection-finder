@@ -1,6 +1,6 @@
 // PostgreSQL (switched from the original SQLite): expected traffic grew to
 // potentially a few thousand users/day, and the target host (Render/Fly free
-// tier) has no persistent disk — a managed Postgres (Neon free tier) is the
+// tier) has no persistent disk, so a managed Postgres (Neon free tier) is the
 // lowest-operational-overhead fit. Tag arrays stay as JSON strings and
 // embeddings as bytes: dialect-portable and right-sized at this scale.
 generator client {
@@ -15,7 +15,7 @@ datasource db {
 model Attendee {
   id               String  @id @default(cuid())
   name             String
-  // Private: never returned by any API response for another user's profile (spec §5).
+  // Private: never returned by any API response for another user's profile.
   realEmail        String  @map("real_email")
   linkedinUrl      String  @map("linkedin_url")
   contactVisible   Boolean @default(false) @map("contact_visible")
@@ -49,7 +49,7 @@ model Attendee {
   conversationStarter String? @map("conversation_starter") // "always happy to talk about…" (may be shown to matches)
   availability        String? // coffee-chat time preference
   personality         String? // JSON {tp,ri,ss,ie} 0-100 sliders, optional
-  // Student/career-switcher branch fields (spec §3), null for others.
+  // Student/career-switcher branch fields, null for others.
   rolesSeeking        String? @map("roles_seeking") // JSON array
   skillsToHighlight   String? @map("skills_to_highlight") // JSON array
   targetSeniority     String? @map("target_seniority")
@@ -96,7 +96,7 @@ model Attendee {
   followUps    FollowUp[]
 }
 
-// Relationship-memory layer (see MEMORY-LAYER-SPEC.md). A Contact is a person
+// Relationship-memory layer. A Contact is a person
 // the owner met. Strictly private to the owner: never surfaced in any
 // directory, match, or public response. May optionally link to an entity in
 // the event graph when the person is in our catalog.
@@ -216,7 +216,7 @@ model FileGrant {
 model Speaker {
   id              String   @id @default(cuid())
   // Stable ID from the scraped source (RainFocus speakerId) so weekly syncs
-  // update rather than duplicate (spec §8).
+  // update rather than duplicate.
   externalId      String?  @unique @map("external_id")
   name            String
   title           String?
@@ -240,7 +240,7 @@ model Speaker {
   pendingPhotoFileId String? @map("pending_photo_file_id")
   source          String   @default("self_added") // manual_entry | self_added | scraped
   accessToken     String   @unique @map("access_token")
-  embedding       Bytes? // aggregate of all sessions + profile (speaker-level matching, spec §12)
+  embedding       Bytes? // aggregate of all sessions + profile (speaker-level matching)
   flagged         Boolean  @default(false)
   createdAt       DateTime @default(now()) @map("created_at")
 
@@ -280,9 +280,8 @@ model AppEvent {
   @@index([name, createdAt])
 }
 
-// Sessions are normalized out of Speaker (spec §1 says one session per speaker
-// record, but §12 requires speaker-level and session-level matches to be
-// distinct and allows multiple relevant sessions per speaker).
+// Sessions are a separate table because speaker-level and session-level
+// matches are distinct, and one speaker can have several sessions.
 model Session {
   id              String   @id @default(cuid())
   externalId      String?  @unique @map("external_id")
@@ -302,7 +301,7 @@ model Session {
 
 model Company {
   id              String   @id @default(cuid())
-  // Stable ID from the scraped source (RainFocus exhibitorID), spec §8.
+  // Stable ID from the scraped source (RainFocus exhibitorID).
   externalId      String?  @unique @map("external_id")
   name            String
   companyLinkedin String   @map("company_linkedin")
@@ -324,7 +323,7 @@ model Company {
 }
 
 // One row per attendee; match lists stored as JSON. A separate normalized
-// match-row table would buy nothing at this scale and complicate rewrites —
+// match-row table would buy nothing at this scale and complicate rewrites;
 // matches are always replaced wholesale when the engine re-runs.
 model MatchResult {
   attendeeId   String   @id @map("attendee_id")
@@ -348,7 +347,7 @@ model VerificationToken {
   email      String
   // JSON of field updates to apply only once the link is confirmed (e.g. a
   // claim's contact email/LinkedIn). Nothing user-supplied touches a listing
-  // before its email is verified — prevents defacing scraped listings.
+  // before its email is verified, which prevents defacing scraped listings.
   payload    String?
   createdAt  DateTime  @default(now()) @map("created_at")
   usedAt     DateTime? @map("used_at")

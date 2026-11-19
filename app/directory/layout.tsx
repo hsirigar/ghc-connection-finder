@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-// Directory is a persistent, primary section (spec §11) with three tabs.
+// Directory is a persistent, primary section with three tabs.
 export default function DirectoryLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="space-y-6">

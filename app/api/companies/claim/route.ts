@@ -11,7 +11,7 @@ const claimSchema = z.object({
   realEmail: z.string().trim().toLowerCase().email(),
 });
 
-// POST /api/companies/claim - same pattern as the speaker claim (spec §2).
+// POST /api/companies/claim - same pattern as the speaker claim.
 export async function POST(req: Request) {
   let body: unknown;
   try {

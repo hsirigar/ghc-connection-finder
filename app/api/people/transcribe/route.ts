@@ -5,7 +5,7 @@ import { transcribeAudio } from "@/lib/transcribe";
 
 // Audio dictation -> text (Groq Whisper). Audio is transcribed and discarded,
 // never stored. The returned text is shown to the owner to confirm/edit before
-// they save it as a note. Dictate-AFTER only (see MEMORY-LAYER-SPEC.md §2).
+// they save it as a note. Dictate-AFTER only.
 
 const MAX_BYTES = 15 * 1024 * 1024; // ~a few minutes of compressed audio
 

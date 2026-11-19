@@ -1,6 +1,6 @@
 // Voice-note transcription via Groq's Whisper (whisper-large-v3), using the
-// existing GROQ_API_KEY. The audio is transcribed and never stored (privacy +
-// storage — see MEMORY-LAYER-SPEC.md §2). Dictate-AFTER only: the UI records
+// existing GROQ_API_KEY. The audio is transcribed and never stored (privacy and
+// storage). Dictate-AFTER only: the UI records
 // the owner narrating their own memory, never a live conversation.
 
 const GROQ_TRANSCRIBE_URL = "https://api.groq.com/openai/v1/audio/transcriptions";

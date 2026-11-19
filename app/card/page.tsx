@@ -1,6 +1,6 @@
 "use client";
 
-// Signup. Since the app went general (devlog Phase 45) this is the only way
+// Signup. Since the app went general this is the only way
 // in: identity only (name, email, LinkedIn) so the card can display and email
 // can verify. After verifying, users land in the card editor. The old
 // "attendee / speaker / other" picker is gone; it only meant something

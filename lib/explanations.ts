@@ -1,7 +1,7 @@
 import type { Attendee, Company, Session, Speaker } from "@prisma/client";
 import { fromJson } from "./serialize";
 
-// Explanation generation (spec §4 step 3, §9). Two tiers:
+// Explanation generation. Two tiers:
 //  1. Templated (default, $0): built from *specific* overlap between what the
 //     attendee wrote and the candidate's content - named topics, skills, and
 //     abstract keywords, never generic filler.
@@ -127,7 +127,7 @@ export function personWhy(a: Attendee, b: Attendee): { why: string; icebreaker: 
   return { why: why.charAt(0).toUpperCase() + why.slice(1), icebreaker };
 }
 
-/** Gap-analysis prep blurb (spec §4): what to highlight vs. what to brush up on. */
+/** Gap-analysis prep blurb: what to highlight vs. what to brush up on. */
 export function companyPrep(a: Attendee, c: Company): { why: string; prepBlurb: string } {
   const skillsSought = fromJson(c.skillsSought);
   const rolesHiring = fromJson(c.rolesHiring);
@@ -153,7 +153,7 @@ export function companyPrep(a: Attendee, c: Company): { why: string; prepBlurb: 
 
 // ---------------------------------------------------------------------------
 // Optional LLM rewrite via Groq. Batched: one call rewrites several blurbs
-// (spec §4: keep API usage proportional to shortlist size). Llama 3.3 70B -
+// so API usage stays proportional to shortlist size. Llama 3.3 70B -
 // the biggest free-tier model - because 2-sentence "why this fits" quality
 // tracks model reasoning ability, and at this volume it's $0 either way.
 

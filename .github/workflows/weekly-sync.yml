@@ -1,4 +1,4 @@
-# Weekly GHC catalog sync (spec §8), run from GitHub Actions rather than the
+# Weekly GHC catalog sync, run from GitHub Actions rather than the
 # app server: free-tier hosts spin down when idle, so an in-process scheduler
 # can't be trusted to fire. This job writes directly to the production
 # database and is idempotent (stable external IDs), so overlap with the

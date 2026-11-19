@@ -23,8 +23,7 @@ const claimSchema = z.object({
 });
 
 // POST /api/speakers/claim - an existing (typically scraped/imported) speaker
-// confirms "this is me" (spec §2: if found, select yourself and confirm
-// identity - no duplicate created). Identity proof is the email verification
+// confirms "this is me", so no duplicate is created. Identity proof is the email verification
 // link; a claim never flips a listing to verified by itself.
 export async function POST(req: Request) {
   let body: unknown;

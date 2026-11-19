@@ -6,8 +6,8 @@ import { prepForContact, type PrepHistoryItem } from "@/lib/relationshipAI";
 import { track } from "@/lib/track";
 
 // Prep talking points from background the owner SUPPLIES (pasted, or text
-// extracted from a LinkedIn PDF they exported themselves, never scraped — see
-// MEMORY-LAYER-SPEC.md §2) *and* from the conversations already recorded with
+// extracted from a LinkedIn PDF they exported themselves, never scraped)
+// *and* from the conversations already recorded with
 // this person.
 //
 // bio is optional: once you have met someone, the history alone is enough to

@@ -150,7 +150,7 @@ export const CONVO_TOPICS = [
 ] as const;
 
 // One list for both "what can people ask you for" and "what do you want help
-// with" — the overlap between one person's offers and another's asks is the
+// with": the overlap between one person's offers and another's asks is the
 // strongest people-matching signal in the app.
 export const HELP_TOPICS = [
   "Resume review",

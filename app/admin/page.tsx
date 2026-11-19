@@ -4,9 +4,9 @@ import { AdminRowActions } from "./controls";
 
 export const dynamic = "force-dynamic";
 
-// Basic moderation view (spec §6): review pending/flagged accounts and see
+// Basic moderation view: review pending/flagged accounts and see
 // dev-mode verification links. The GHC sync controls, speaker identity review
-// and speaker/company tables were removed with the catalog (devlog Phase 45);
+// and speaker/company tables were removed with the catalog;
 // those rows are still in the database.
 // Protected by ADMIN_TOKEN passed as ?adminToken= (single-operator project;
 // a full auth system would be overkill).

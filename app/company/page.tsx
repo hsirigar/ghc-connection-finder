@@ -1,6 +1,6 @@
 "use client";
 
-// Company recruiting flow (spec §2, option 3): search by company name first
+// Company recruiting flow: search by company name first
 // to avoid duplicate entries; claim or add.
 
 import { useEffect, useState } from "react";

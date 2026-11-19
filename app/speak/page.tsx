@@ -1,6 +1,6 @@
 "use client";
 
-// Speaker flow (spec §2, option 2): search-first to avoid duplicates; claim
+// Speaker flow: search first to avoid duplicates; claim
 // an existing listing, or add yourself if genuinely not found.
 
 import { useEffect, useState } from "react";

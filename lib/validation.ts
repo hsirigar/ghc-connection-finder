@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // All required-field and format validation lives here and is applied
-// server-side in every API route (spec §2/§7: client-side checks are UX only,
+// server-side in every API route (client-side checks are UX only,
 // the server is the enforcement point).
 
 const email = z.string().trim().toLowerCase().email().max(254);

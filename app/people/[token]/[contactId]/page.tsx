@@ -4,7 +4,7 @@
 // structuring, the interaction timeline, on-demand "Recall" memory refresher,
 // follow-ups, and prep-from-a-pasted-bio. Private to the owner.
 //
-// Layout (devlog Phase 46): a quiet header, then three tabs. Everything used to
+// Layout: a quiet header, then three tabs. Everything used to
 // be stacked as seven differently coloured boxes, so opening a person meant
 // scrolling past AI panels to find the one thing you came for (usually: add a
 // note, or see what you owe them). Notes is the default tab because that is

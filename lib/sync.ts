@@ -4,7 +4,7 @@ import { sectorTagsFor } from "./sectorTags";
 import { newAccessToken } from "./tokens";
 import { fromJson, toJson } from "./serialize";
 
-// Weekly GHC data sync (spec §8). The official catalog at ghc.anitab.org is a
+// Weekly GHC data sync. The official catalog at ghc.anitab.org is a
 // RainFocus widget; its public search API (the same one every visitor's
 // browser calls) exposes three content types, all of which we pull:
 //   - session   (full session details incl. abstract - publishes gradually)
@@ -530,7 +530,7 @@ export async function runGhcSync(): Promise<SyncResult> {
 
   // --- 4. Embeddings + matching ------------------------------------------
   // Null out stale aggregate embeddings, then backfill everything missing in
-  // batches; re-run matching if anything changed (spec §8).
+  // batches; re-run matching if anything changed.
   if (staleSpeakerIds.size > 0) {
     await prisma.speaker.updateMany({ where: { id: { in: [...staleSpeakerIds] } }, data: { embedding: null } });
   }

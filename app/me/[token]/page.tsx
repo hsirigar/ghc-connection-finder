@@ -3,7 +3,7 @@
 // "My profile": who you are, a little context for the AI follow-up drafts and
 // the people sort, the login password, and account deletion. Private to the
 // owner via their access token. Replaced the GHC matching questionnaire when
-// the app went general (devlog Phase 45).
+// the app went general.
 
 import Link from "next/link";
 import { use, useEffect, useState } from "react";

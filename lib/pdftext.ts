@@ -1,5 +1,5 @@
 // Extract text from an uploaded PDF (e.g. a LinkedIn "Save to PDF" export),
-// then the caller discards the PDF — we only ever keep the extracted text
+// then the caller discards the PDF; we only ever keep the extracted text
 // (privacy + storage). This is the legal alternative to scraping LinkedIn:
 // the user downloads their own or a viewed profile as PDF and uploads it.
 

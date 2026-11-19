@@ -6,7 +6,7 @@ import { track } from "@/lib/track";
 
 // Upload a contact's LinkedIn "Save to PDF" export -> extract text -> store as
 // the contact's bio (which powers prep). The PDF is never stored: we extract
-// text and discard it. Legal alternative to scraping (see MEMORY-LAYER-SPEC §2).
+// text and discard it. Legal alternative to scraping.
 
 const MAX_BYTES = 10 * 1024 * 1024;
 

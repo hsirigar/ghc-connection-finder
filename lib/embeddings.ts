@@ -1,5 +1,4 @@
-// Embeddings run locally via transformers.js with all-MiniLM-L6-v2 (spec §9:
-// don't default to a paid API). Rationale:
+// Embeddings run locally via transformers.js with all-MiniLM-L6-v2.
 //  - $0 at any usage level; no API key, no rate limits, no vendor account.
 //  - MiniLM-L6-v2 is the standard small sentence-embedding baseline; at
 //    hundreds-to-low-thousands of short profiles it's more than adequate.
@@ -61,7 +60,7 @@ export function cosine(a: Float32Array, b: Float32Array): number {
 }
 
 /**
- * Map cosine similarity to a user-facing "match %" (spec §12) via a
+ * Map cosine similarity to a user-facing "match %" via a
  * piecewise-linear calibration. Raw cosine under MiniLM never reaches the
  * 70-100 range users read as "strong match" (unrelated short texts ≈ 0-0.2,
  * genuinely strong matches ≈ 0.5-0.8), so raw*100 systematically understates.

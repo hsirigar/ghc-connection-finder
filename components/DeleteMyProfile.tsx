@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { clearStoredToken } from "@/components/planner";
 
-// Self-serve deletion (spec §7). The access token in the URL is the ownership
+// Self-serve deletion. The access token in the URL is the ownership
 // proof. Lived on the matches page until that was unlinked; now on My profile.
 export function DeleteMyProfile({ token }: { token: string }) {
   const router = useRouter();

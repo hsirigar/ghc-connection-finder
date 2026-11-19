@@ -14,7 +14,7 @@ import { jsonError, requireAdmin } from "@/lib/api";
 //
 // Metric names keep their ghc_ prefix so existing dashboards keep working.
 // The catalog and sync series (speakers, sessions, companies, plan items,
-// last sync) were dropped with the sync in devlog Phase 45; the contact,
+// last sync) were dropped with the sync; the contact,
 // note and follow-up series replaced them as the numbers that matter now.
 const CACHE_MS = Number(process.env.METRICS_CACHE_MS ?? 60 * 60 * 1000);
 

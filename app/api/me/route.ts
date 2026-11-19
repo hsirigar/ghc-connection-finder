@@ -49,7 +49,7 @@ export async function PUT(req: Request) {
   return NextResponse.json({ ok: true, message: "Profile saved." });
 }
 
-// DELETE /api/me?token= - immediate self-deletion (spec §7).
+// DELETE /api/me?token= - immediate self-deletion.
 export async function DELETE(req: Request) {
   const token = new URL(req.url).searchParams.get("token");
   if (!token) return jsonError(400, "Missing token");

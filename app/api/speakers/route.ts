@@ -8,7 +8,7 @@ import { toJson } from "@/lib/serialize";
 import { speakerSchema } from "@/lib/validation";
 import { issueVerification } from "@/lib/verification";
 
-// POST /api/speakers - "Add yourself" as a speaker (spec §2 option 2).
+// POST /api/speakers - "Add yourself" as a speaker.
 // Pass { confirmNew: true } to override the likely-duplicate check after the
 // user has seen the "Did you mean:" prompt.
 export async function POST(req: Request) {

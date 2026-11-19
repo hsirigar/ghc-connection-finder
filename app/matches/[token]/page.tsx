@@ -12,8 +12,8 @@ import { DeleteMyProfile } from "./delete";
 export const dynamic = "force-dynamic";
 
 // Personal match page, addressed by the attendee's secret access token
-// (delivered via verified email - no accounts/passwords). Four sections per
-// spec §12, each previewing the strongest matches with a "See all" toggle.
+// (delivered via verified email - no accounts/passwords). Four sections,
+// each previewing the strongest matches with a "See all" toggle.
 // The page is permanent: attendees can come back to it any time, and matches
 // refresh automatically as the catalog and community grow.
 
@@ -31,7 +31,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
       </div>
     );
   }
-  // Hard gate: no matches of any kind before email verification (spec §6).
+  // Hard gate: no matches of any kind before email verification.
   if (!attendee.emailVerified) {
     return (
       <div className="mx-auto max-w-md text-center py-12 space-y-2">
@@ -55,7 +55,7 @@ export default async function MatchesPage({ params }: { params: Promise<{ token:
   const personMatches: PersonMatch[] = JSON.parse(result?.topPeople ?? "[]");
   const companyMatches: CompanyMatch[] = JSON.parse(result?.topCompanies ?? "[]");
 
-  // Resolve matched IDs to public shapes (never raw rows) - spec §5.
+  // Resolve matched IDs to public shapes (never raw rows) -.
   const [speakers, sessions, people, companies] = await Promise.all([
     prisma.speaker.findMany({ where: { id: { in: speakerMatches.map((m) => m.speakerId) } }, include: { sessions: true } }),
     prisma.session.findMany({ where: { id: { in: sessionMatches.map((m) => m.sessionId) } }, include: { speaker: true } }),

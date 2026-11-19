@@ -8,7 +8,7 @@ import { toJson } from "@/lib/serialize";
 import { companySchema } from "@/lib/validation";
 import { issueVerification } from "@/lib/verification";
 
-// POST /api/companies - "Add your company" (spec §2 option 3), with the same
+// POST /api/companies - "Add your company", with the same
 // likely-duplicate guard as speakers.
 export async function POST(req: Request) {
   let body: Record<string, unknown>;

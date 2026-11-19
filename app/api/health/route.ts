@@ -20,7 +20,7 @@ import { cached } from "@/lib/cache";
 //     the numbers are; `fresh` says whether this call did the querying.
 //
 // The GHC catalog-sync freshness fields (lastSyncAt, syncStale, ...) were
-// removed when the sync was stopped (devlog Phase 45): with no scheduled sync
+// removed when the sync was stopped: with no scheduled sync
 // they could only ever report stale.
 
 // Long enough that a 5-minute pinger cannot hold the compute open, short

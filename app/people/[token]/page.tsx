@@ -2,9 +2,9 @@
 
 // "My people": the relationship-memory hub. Prioritized follow-ups, per-event
 // debrief, natural-language search, and the list of people you've met. Private
-// to the owner via their access token. See MEMORY-LAYER-SPEC.md.
+// to the owner via their access token.
 //
-// Layout (devlog Phase 46): title and the one primary action on a single row,
+// Layout: title and the one primary action on a single row,
 // follow-ups capped at three with the rest behind "show all", and people as a
 // single-column list of rows. The previous version was a stack of tinted boxes
 // and two-column cards that each printed four lines; it read as noise.

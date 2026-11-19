@@ -5,8 +5,8 @@ import { jsonError, requireAdmin } from "@/lib/api";
 import { sendEmail, speakerApprovedEmail } from "@/lib/email";
 import { baseUrl } from "@/lib/verification";
 
-// recompute_matches and run_sync were removed with the GHC catalog (devlog
-// Phase 45). The speaker actions stay: those rows are still in the database
+// recompute_matches and run_sync were removed with the GHC catalog.
+// The speaker actions stay: those rows are still in the database
 // and a moderator may need to delete one.
 const schema = z.object({
   action: z.enum(["flag", "unflag", "delete", "verify", "approve", "set_linkedin"]),
@@ -15,7 +15,7 @@ const schema = z.object({
   value: z.string().max(300).optional(),
 });
 
-// POST /api/admin/actions - moderation controls behind ADMIN_TOKEN (spec §6).
+// POST /api/admin/actions - moderation controls behind ADMIN_TOKEN.
 export async function POST(req: Request) {
   if (!requireAdmin(req)) return jsonError(401, "Unauthorized");
 

@@ -10,8 +10,8 @@ export const metadata = {
 // deciding whether to type their resume and their notes about real people into
 // a stranger's website should be able to read this in two minutes.
 //
-// Rewritten when the app stopped being a Grace Hopper Celebration tool (devlog
-// Phase 45): the matching, directory, and catalog sections went with it.
+// Rewritten when the app stopped being a Grace Hopper Celebration tool:
+// the matching, directory, and catalog sections went with it.
 export default function AboutPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-8">

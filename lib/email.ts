@@ -21,8 +21,8 @@ type SendArgs = {
 export async function sendEmail({ to, subject, html, text, headers }: SendArgs): Promise<{ delivered: boolean }> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
-    // Dev mode. Deliberately NOT logging the recipient address (spec §7: never
-    // log real emails); the console line only carries the link itself.
+    // Dev mode. Deliberately NOT logging the recipient address (real
+    // emails are never logged); the console line only carries the link itself.
     console.log(`[email dev-mode] subject="${subject}"\n${text}`);
     return { delivered: false };
   }

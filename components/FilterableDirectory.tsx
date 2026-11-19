@@ -1,6 +1,6 @@
 "use client";
 
-// Client-side search + tag filtering for the directory pages (spec §11).
+// Client-side search + tag filtering for the directory pages.
 // The full dataset is small (hundreds of rows), so shipping it to the browser
 // and filtering there is simpler and snappier than server-side querying.
 

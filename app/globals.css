@@ -1,7 +1,7 @@
 /* Scan only the UI source.
    Tailwind v4 auto-detects source files, markdown included, so prose that
    merely mentions a class name generates that class. Writing "the CTA lost
-   its from-purple-700 to-fuchsia-600 gradient" in devlog.md put both rules
+   its from-purple-700 to-fuchsia-600 gradient" in a markdown doc put both rules
    straight back into the shipped stylesheet. Documentation should not be
    able to change the build output. */
 @import "tailwindcss" source(none);

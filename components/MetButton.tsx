@@ -53,7 +53,7 @@ export function MetButton({
         href={`/people/${saved.token}/${saved.contactId}`}
         className="rounded-lg border border-green-300 bg-green-50 px-3 py-1.5 text-sm font-medium text-green-800"
       >
-        In My people ✓ — add a note
+        In My people ✓ · add a note
       </Link>
     );
   }

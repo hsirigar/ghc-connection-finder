@@ -6,7 +6,7 @@
 #     slug never changes, whatever the owner edits or rotates
 #   - documents are not public; one person's token cannot read another's files
 #   - no email address appears in any output
-# and that the unlinked GHC pages redirect instead of rendering (Phase 45).
+# and that the unlinked GHC pages redirect instead of rendering.
 #
 #   npm run e2e                      # against http://localhost:3000 + local DB
 #

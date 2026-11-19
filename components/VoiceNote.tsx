@@ -1,7 +1,7 @@
 "use client";
 
 // Voice capture for notes. The intended use is the owner narrating what
-// happened AFTER a conversation (see MEMORY-LAYER-SPEC.md §2); recording
+// happened AFTER a conversation; recording
 // someone else is their call to make with that person's agreement, which the
 // inline copy now says in one line rather than three. Audio goes to Groq
 // Whisper, comes back as text

@@ -1,10 +1,10 @@
 import { createHash } from "crypto";
 import { prisma } from "./db";
 
-// DB-backed rate limiting (spec §6). A SQLite table beats an in-memory map
+// DB-backed rate limiting. A SQLite table beats an in-memory map
 // here because it survives restarts and works if the app ever runs with more
 // than one process. IPs and emails are stored only as SHA-256 hashes so the
-// ledger itself never holds PII (spec §7).
+// ledger itself never holds PII.
 
 const WINDOW_MS = 60 * 60 * 1000; // 1 hour
 const MAX_PER_IP = 10;
